@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleShortVersionString</key>
+	<string>1.0.4</string>
+	<key>CFBundleVersion</key>
+	<string>5</string>
+	<key>SuomisaaAppGroup</key>
+	<string>group.com.leaplaboratory.suomisaa</string>
+	<key>SuomisaaUserAgent</key>
+	<string>Suomisää/1.0.4 (ville-juhani.karjalainen@leaplaboratory.com)</string>
+	<key>SuomisaaDefaultPlaceName</key>
+	<string>Helsinki</string>
+	<key>SuomisaaDefaultLat</key>
+	<string>60.1699</string>
+	<key>SuomisaaDefaultLon</key>
+	<string>24.9384</string>
+	<key>WKApplication</key>
+	<true/>
+	<key>WKRunsIndependentlyOfCompanionApp</key>
+	<true/>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Suomisää käyttää sijaintiasi näyttääkseen lähimmän paikkakunnan sään kellossa.</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>suomisaa-watch</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>
