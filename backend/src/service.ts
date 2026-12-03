@@ -15,6 +15,7 @@ import {
   gridFromSamples,
   idleOpticalFlow,
   parseRadarComposite,
+  radarTileUrl,
   webMercatorPngUrl,
   type NowcastModel,
   type PrecipGrid,
@@ -312,7 +313,13 @@ export class WeatherService {
         record.grid = forecastGrids.find((item) => item.time === frame.time)?.grid;
       }
       this.frames.set(frame.id, record);
-      return { id: frame.id, time: frame.time, kind: frame.kind, imagePath: `/api/v1/radar/frames/${frame.id}.png` };
+      return {
+        id: frame.id,
+        time: frame.time,
+        kind: frame.kind,
+        imagePath: `/api/v1/radar/frames/${frame.id}.png`,
+        ...(frame.kind === "observed" && record.sourceUrl ? { tileUrl: radarTileUrl(frame.time) } : {}),
+      };
     });
     const samples = this.windSamples ? await this.windSamples() : await this.loadWindSamples(now);
     return {

@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { StyleSheet, View, type HostInstance } from "react-native";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { FINLAND_GEO_BOUNDS } from "../../../packages/weather-core/src/radar";
-import type { WindPoint } from "../api";
-import { WindArrow } from "./WindArrow";
+import { absoluteUrl, type RadarFrame } from "../api";
 
 const STYLE = "https://tiles.openfreemap.org/styles/liberty";
+const PREFIX = "radar-";
 
 function corners(): [[number, number], [number, number], [number, number], [number, number]] {
   const bounds = FINLAND_GEO_BOUNDS;
@@ -17,41 +17,25 @@ function corners(): [[number, number], [number, number], [number, number], [numb
   ];
 }
 
+/** Web radar map: same tiled WMS frames as native, one raster source per frame, opacity flips on playback. */
 export function RadarMap({
-  imageUrl,
+  frames,
+  index,
   lat,
   lon,
   recenterKey = 0,
-  points = [],
 }: {
-  imageUrl: string | null;
+  frames: RadarFrame[];
+  index: number;
   lat: number;
   lon: number;
   recenterKey?: number;
-  points?: WindPoint[];
 }) {
   const host = useRef<HostInstance>(null);
   const mapRef = useRef<import("maplibre-gl").Map | null>(null);
-  const pointsRef = useRef(points);
-  pointsRef.current = points;
-  const projectRef = useRef<(map: import("maplibre-gl").Map | null) => void>(() => undefined);
-  const [ready, setReady] = useState(false);
   const markerRef = useRef<import("maplibre-gl").Marker | null>(null);
-  const [arrows, setArrows] = useState<Array<WindPoint & { x: number; y: number }>>([]);
-
-  projectRef.current = (map) => {
-    if (!map) return;
-    try {
-      setArrows(
-        pointsRef.current.map((point) => {
-          const pixel = map.project([point.lon, point.lat]);
-          return { ...point, x: pixel.x, y: pixel.y };
-        }),
-      );
-    } catch {
-      setArrows([]);
-    }
-  };
+  const [ready, setReady] = useState(false);
+  const start = useRef({ lat, lon });
 
   useEffect(() => {
     let map: import("maplibre-gl").Map | null = null;
@@ -65,7 +49,7 @@ export function RadarMap({
       map = new maplibre.Map({
         container: node,
         style: STYLE,
-        center: [lon, lat],
+        center: [start.current.lon, start.current.lat],
         zoom: 7,
         attributionControl: false,
       });
@@ -80,19 +64,11 @@ export function RadarMap({
       map.addControl(new maplibre.NavigationControl({ showCompass: false }), "top-right");
       const dot = document.createElement("div");
       dot.style.cssText = "width:18px;height:18px;border-radius:50%;border:3px solid #fff;background:#1B6EC2;box-shadow:0 1px 4px rgba(0,0,0,.35)";
-      markerRef.current = new maplibre.Marker({ element: dot }).setLngLat([lon, lat]).addTo(map);
-      const refresh = () => {
-        if (!map) return;
-        map.resize();
-        projectRef.current(map);
-      };
+      markerRef.current = new maplibre.Marker({ element: dot }).setLngLat([start.current.lon, start.current.lat]).addTo(map);
       map.on("load", () => {
-        if (cancelled || !map) return;
-        setReady(true);
-        refresh();
+        if (!cancelled) setReady(true);
       });
-      map.on("move", () => projectRef.current(map));
-      observer = new ResizeObserver(() => refresh());
+      observer = new ResizeObserver(() => map?.resize());
       observer.observe(node);
       mapRef.current = map;
     })();
@@ -104,7 +80,6 @@ export function RadarMap({
       markerRef.current = null;
       setReady(false);
     };
-    // The map is created once; moving to a new place eases the camera instead of rebuilding it.
   }, []);
 
   useEffect(() => {
@@ -112,37 +87,44 @@ export function RadarMap({
     markerRef.current?.setLngLat([lon, lat]);
   }, [lat, lon, recenterKey, ready]);
 
+  // (Re)build one raster source per frame when the frame list changes.
+  const frameKey = frames.map((frame) => frame.id).join("|");
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !ready || !imageUrl) return;
-    const source = map.getSource("radar") as import("maplibre-gl").ImageSource | undefined;
-    if (!source) {
-      map.addSource("radar", { type: "image", url: imageUrl, coordinates: corners() });
-      map.addLayer({ id: "radar-layer", type: "raster", source: "radar", paint: { "raster-opacity": 0.72 } });
-    } else {
-      source.updateImage({ url: imageUrl, coordinates: corners() });
+    if (!map || !ready) return;
+    const style = map.getStyle();
+    for (const layer of style.layers ?? []) if (layer.id.startsWith(PREFIX)) map.removeLayer(layer.id);
+    for (const id of Object.keys(style.sources ?? {})) if (id.startsWith(PREFIX)) map.removeSource(id);
+    for (const frame of frames) {
+      const id = `${PREFIX}${frame.id}`;
+      if (frame.tileUrl) {
+        map.addSource(id, { type: "raster", tiles: [frame.tileUrl], tileSize: 256, minzoom: 3, maxzoom: 10 });
+      } else if (frame.imagePath) {
+        map.addSource(id, { type: "image", url: absoluteUrl(frame.imagePath), coordinates: corners() });
+      } else {
+        continue;
+      }
+      map.addLayer({ id, type: "raster", source: id, paint: { "raster-opacity": 0, "raster-fade-duration": 0 } });
     }
-  }, [imageUrl, ready]);
+  }, [frameKey, ready]);
 
+  const activeId = frames[index]?.id;
   useEffect(() => {
-    projectRef.current(mapRef.current);
-  }, [points, ready]);
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    for (const frame of frames) {
+      const id = `${PREFIX}${frame.id}`;
+      if (map.getLayer(id)) map.setPaintProperty(id, "raster-opacity", frame.id === activeId ? 1 : 0);
+    }
+  }, [activeId, frameKey, ready]);
 
   return (
     <View testID="radar-map" style={styles.fill} collapsable={false}>
       <View ref={host} style={styles.fill} />
-      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-        {arrows.map((arrow) => (
-          <View key={`${arrow.lat}-${arrow.lon}`} style={[styles.arrow, { left: arrow.x - arrow.size / 2, top: arrow.y - arrow.size }]}>
-            <WindArrow rotation={arrow.rotationDeg} size={arrow.size} color={arrow.color} label={arrow.label} />
-          </View>
-        ))}
-      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  arrow: { position: "absolute" },
 });

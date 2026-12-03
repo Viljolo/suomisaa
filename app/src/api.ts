@@ -80,6 +80,8 @@ export interface RadarFrame {
   time: string;
   kind: "observed" | "nowcast" | "forecast";
   imagePath: string;
+  /** Tiled WMS template (`{bbox-epsg-3857}`) for observed FMI radar frames. */
+  tileUrl?: string;
 }
 
 export interface WindPoint {

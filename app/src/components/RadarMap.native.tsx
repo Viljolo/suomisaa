@@ -1,18 +1,25 @@
-import { Camera, ImageSource, Layer, Map, ViewAnnotation, type CameraRef } from "@maplibre/maplibre-react-native";
+import { Camera, ImageSource, Layer, Map, RasterSource, ViewAnnotation, type CameraRef } from "@maplibre/maplibre-react-native";
 import { useEffect, useRef } from "react";
 import { StyleSheet, View } from "react-native";
 import { FINLAND_GEO_BOUNDS } from "../../../packages/weather-core/src/radar";
+import { absoluteUrl, type RadarFrame } from "../api";
 import { useTheme } from "../theme-context";
 
 const STYLE = "https://tiles.openfreemap.org/styles/liberty";
 
+/**
+ * Radar frames are tiled WMS layers (transparent PNG, our own colour ramp), one source per
+ * frame. All frames stay mounted so playback only flips opacity and never reloads or flickers.
+ */
 export function RadarMap({
-  imageUrl,
+  frames,
+  index,
   lat,
   lon,
   recenterKey = 0,
 }: {
-  imageUrl: string | null;
+  frames: RadarFrame[];
+  index: number;
   lat: number;
   lon: number;
   recenterKey?: number;
@@ -20,6 +27,7 @@ export function RadarMap({
   const theme = useTheme();
   const camera = useRef<CameraRef>(null);
   const bounds = FINLAND_GEO_BOUNDS;
+  const active = frames[index];
 
   useEffect(() => {
     camera.current?.easeTo({ center: [lon, lat], zoom: 7, duration: 600 });
@@ -37,10 +45,21 @@ export function RadarMap({
         attributionPosition={{ top: 104, left: 10 }}
       >
         <Camera ref={camera} initialViewState={{ center: [lon, lat], zoom: 7 }} />
-        {imageUrl ? (
+        {frames.map((frame) =>
+          frame.tileUrl ? (
+            <RasterSource key={frame.id} id={`radar-${frame.id}`} tiles={[frame.tileUrl]} tileSize={256} minzoom={3} maxzoom={10}>
+              <Layer
+                id={`radar-layer-${frame.id}`}
+                type="raster"
+                paint={{ "raster-opacity": frame.id === active?.id ? 1 : 0, "raster-fade-duration": 0 }}
+              />
+            </RasterSource>
+          ) : null,
+        )}
+        {active && !active.tileUrl && active.imagePath ? (
           <ImageSource
-            id="radar"
-            url={imageUrl}
+            id="radar-image"
+            url={absoluteUrl(active.imagePath)}
             coordinates={[
               [bounds.west, bounds.north],
               [bounds.east, bounds.north],
@@ -48,7 +67,7 @@ export function RadarMap({
               [bounds.west, bounds.south],
             ]}
           >
-            <Layer id="radar-layer" type="raster" paint={{ "raster-opacity": 0.78 }} />
+            <Layer id="radar-image-layer" type="raster" paint={{ "raster-opacity": 1, "raster-fade-duration": 0 }} />
           </ImageSource>
         ) : null}
         <ViewAnnotation lngLat={[lon, lat]} anchor="center">

@@ -25,22 +25,78 @@ export const idleOpticalFlow: NowcastModel = {
   },
 };
 
-export function webMercatorPngUrl(timeIso: string, size: { width: number; height: number } = { width: 480, height: 720 }): string {
-  const bounds = FINLAND_WEB_MERCATOR;
-  return buildUrl("https://openwms.fmi.fi/geoserver/Radar/wms", {
+/**
+ * Rain intensity colours shared by the radar overlay and the app legend.
+ * FMI's composite stores reflectivity as 8-bit values (dBZ = 0.5 × value − 32, 0 = no echo,
+ * 255 = outside radar coverage). Class limits use Marshall–Palmer (Z = 200·R^1.6):
+ * 0.1 mm/h ≈ 7.5 dBZ, 1 mm/h ≈ 23 dBZ, 10 mm/h ≈ 39 dBZ, 25 mm/h ≈ 45.5 dBZ.
+ */
+export const RAIN_CLASSES = [
+  { id: "drizzle", color: "#9FD4F7", minRaw: 64 },
+  { id: "light", color: "#2FB36A", minRaw: 79 },
+  { id: "moderate", color: "#F5D02E", minRaw: 110 },
+  { id: "heavy", color: "#F28A1E", minRaw: 142 },
+  { id: "extreme", color: "#E5303A", minRaw: 155 },
+] as const;
+
+const RADAR_WMS = "https://openwms.fmi.fi/geoserver/Radar/wms";
+const RADAR_LAYER = "Radar:suomi_dbz_eureffin";
+
+/**
+ * Our own GeoServer style for the dBZ layer. FMI's default "raster" style is an opaque
+ * greyscale image (black where there is no rain, white echoes), which showed up as a dark box
+ * over Finland and white rain clouds. This ColorMap is fully transparent below 0 dBZ and outside
+ * coverage, and paints each rain class in a vivid colour.
+ */
+export function radarSld(): string {
+  // "intervals": each entry colours values below its quantity (down to the previous entry).
+  const entries = [
+    `<ColorMapEntry color="#000000" quantity="${RAIN_CLASSES[0].minRaw}" opacity="0"/>`,
+    ...RAIN_CLASSES.map((item, index) => {
+      const upper = RAIN_CLASSES[index + 1]?.minRaw ?? 255;
+      return `<ColorMapEntry color="${item.color}" quantity="${upper}" opacity="${index === 0 ? "0.7" : "0.88"}"/>`;
+    }),
+    `<ColorMapEntry color="#000000" quantity="256" opacity="0"/>`,
+  ].join("");
+  return (
+    '<StyledLayerDescriptor version="1.0.0" xmlns="http://www.opengis.net/sld" xmlns:ogc="http://www.opengis.net/ogc">' +
+    `<NamedLayer><Name>${RADAR_LAYER}</Name><UserStyle><FeatureTypeStyle><Rule><RasterSymbolizer>` +
+    `<ColorMap type="intervals">${entries}</ColorMap>` +
+    "</RasterSymbolizer></Rule></FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>"
+  );
+}
+
+function radarParams(timeIso: string, width: number, height: number): Record<string, string> {
+  return {
     service: "WMS",
     version: "1.3.0",
     request: "GetMap",
-    layers: "Radar:suomi_dbz_eureffin",
-    styles: "raster",
+    layers: RADAR_LAYER,
+    styles: "",
+    sld_body: radarSld(),
     crs: "EPSG:3857",
-    bbox: `${bounds.west},${bounds.south},${bounds.east},${bounds.north}`,
     format: "image/png",
     transparent: "true",
     time: timeIso,
-    width: String(size.width),
-    height: String(size.height),
+    width: String(width),
+    height: String(height),
+  };
+}
+
+export function webMercatorPngUrl(timeIso: string, size: { width: number; height: number } = { width: 480, height: 720 }): string {
+  const bounds = FINLAND_WEB_MERCATOR;
+  return buildUrl(RADAR_WMS, {
+    ...radarParams(timeIso, size.width, size.height),
+    bbox: `${bounds.west},${bounds.south},${bounds.east},${bounds.north}`,
   });
+}
+
+/**
+ * Tiled WMS template for MapLibre (`{bbox-epsg-3857}` is filled in per 256 px tile).
+ * Tiles keep the radar sharp at every zoom and never draw a frame around the coverage area.
+ */
+export function radarTileUrl(timeIso: string): string {
+  return `${buildUrl(RADAR_WMS, radarParams(timeIso, 256, 256))}&bbox={bbox-epsg-3857}`;
 }
 
 export function parseRadarComposite(xml: string): Array<{ time: string; sourceUrl: string }> {
@@ -112,12 +168,14 @@ export function interpolateGrid(
   return values;
 }
 
+/** Same colour ramp as the radar tiles, for model-rendered forecast frames. */
 export function precipColor(mmPerHour: number): [number, number, number, number] {
   if (mmPerHour < 0.05) return [0, 0, 0, 0];
-  if (mmPerHour < 0.5) return [70, 130, 255, 170];
-  if (mmPerHour < 1.5) return [40, 190, 120, 200];
-  if (mmPerHour < 4) return [240, 200, 40, 220];
-  return [220, 50, 50, 230];
+  if (mmPerHour < 0.1) return [159, 212, 247, 180];
+  if (mmPerHour < 1) return [47, 179, 106, 225];
+  if (mmPerHour < 10) return [245, 208, 46, 225];
+  if (mmPerHour < 25) return [242, 138, 30, 225];
+  return [229, 48, 58, 225];
 }
 
 export function gridFromSamples(

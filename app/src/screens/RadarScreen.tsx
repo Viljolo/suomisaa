@@ -1,11 +1,12 @@
 import { BlurView } from "expo-blur";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { absoluteUrl, getJson, useFixtures, type RadarResponse } from "../api";
+import { getJson, useFixtures, type RadarResponse } from "../api";
 import { fixtureRadar } from "../fixtures";
 import { copy } from "../copy";
 import { dayLabel, hourLabel } from "../format";
 import { helsinkiDateKey } from "../../../packages/weather-core/src/geo";
+import { RAIN_CLASSES } from "../../../packages/weather-core/src/radar";
 import { RadarMap } from "../components/RadarMap";
 import { LocateIcon, PauseIcon, PlayIcon } from "../components/Icons";
 import { PillCluster, PillIconButton } from "../components/PillButton";
@@ -18,14 +19,8 @@ const KIND_LABEL = {
   nowcast: copy.nowcast,
 } as const;
 
-/** Rain intensity classes shown as compact pills (colours follow the FMI radar palette). */
-export const RAIN_LEGEND = [
-  { label: copy.legendRain[0], color: "#BFE3FA" },
-  { label: copy.legendRain[1], color: "#5DB2EE" },
-  { label: copy.legendRain[2], color: "#2FB36A" },
-  { label: copy.legendRain[3], color: "#F2C230" },
-  { label: copy.legendRain[4], color: "#E5484D" },
-] as const;
+/** Rain intensity pills: the exact colours of the radar tiles (see RAIN_CLASSES / radarSld). */
+export const RAIN_LEGEND = RAIN_CLASSES.map((item, index) => ({ label: copy.legendRain[index], color: item.color }));
 
 export function RadarScreen({
   lat,
@@ -84,7 +79,6 @@ export function RadarScreen({
 
   const frames = radar?.frames ?? [];
   const frame = frames[index];
-  const imageUrl = frame?.imagePath ? absoluteUrl(frame.imagePath) : null;
   const today = helsinkiDateKey(new Date());
   const frameDay = frame ? helsinkiDateKey(new Date(frame.time)) : today;
   const dayPrefix = frame && frameDay !== today ? `${dayLabel(frameDay).weekday} ` : "";
@@ -98,7 +92,7 @@ export function RadarScreen({
 
   return (
     <View testID="screen-radar" style={styles.fill}>
-      <RadarMap imageUrl={imageUrl} lat={lat} lon={lon} recenterKey={recenterKey} />
+      <RadarMap frames={frames} index={index} lat={lat} lon={lon} recenterKey={recenterKey} />
 
       <View pointerEvents="box-none" style={styles.top}>
         <ScrollView testID="radar-legend" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.legend}>

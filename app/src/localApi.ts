@@ -1,4 +1,5 @@
 import { WeatherService } from "../../backend/src/service";
+import { radarTileUrl } from "../../packages/weather-core/src/radar";
 
 /**
  * On-device data pipeline.
@@ -80,7 +81,7 @@ export async function localGetJson(path: string, svc: WeatherService = shared())
       // Model-rendered frames only exist on a backend and are left out on the device.
       const frames = radar.frames.flatMap((frame) => {
         const record = svc.frame(frame.id);
-        return record?.sourceUrl ? [{ ...frame, imagePath: record.sourceUrl }] : [];
+        return record?.sourceUrl ? [{ ...frame, imagePath: record.sourceUrl, tileUrl: radarTileUrl(frame.time) }] : [];
       });
       return { ...radar, frames };
     }

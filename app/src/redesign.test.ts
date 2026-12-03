@@ -8,15 +8,17 @@ import { dayLabel, hourLabel, mmShort, signedTemp } from "./format";
 import { labelFromAddress } from "./placeLabel";
 import { sunTimes, isDark } from "../../packages/weather-core/src/sun";
 import { parseMetNorway } from "../../packages/weather-core/src/met";
+import { RAIN_CLASSES, radarSld, radarTileUrl } from "../../packages/weather-core/src/radar";
+import { createLocalService, localGetJson } from "./localApi";
 
 const NOW = new Date("2026-12-02T12:30:00Z");
 
-describe("version 1.0.2 and location permission", () => {
-  it("ships 1.0.2 build 3 with a clear Finnish location reason", () => {
-    expect(config.version).toBe("1.0.2");
-    expect(brand.version).toBe("1.0.2");
-    expect(config.ios?.buildNumber).toBe("3");
-    expect(config.android?.versionCode).toBe(3);
+describe("version 1.0.3 and location permission", () => {
+  it("ships 1.0.3 build 4 with a clear Finnish location reason", () => {
+    expect(config.version).toBe("1.0.3");
+    expect(brand.version).toBe("1.0.3");
+    expect(config.ios?.buildNumber).toBe("4");
+    expect(config.android?.versionCode).toBe(4);
     const reason = config.ios?.infoPlist?.NSLocationWhenInUseUsageDescription as string;
     expect(reason).toBe(`${brand.name} käyttää sijaintiasi näyttääkseen lähimmän paikkakunnan sääennusteen ja varoitukset.`);
     const plugin = (config.plugins ?? []).find((entry) => Array.isArray(entry) && entry[0] === "expo-location");
@@ -114,5 +116,35 @@ describe("MET Norway complete forecast", () => {
       },
     });
     expect(points[0]).toMatchObject({ feelsLikeC: -3, uvIndex: 0.2, precipitationMm: 3.2, precipitationProbability: 80 });
+  });
+});
+
+describe("rain radar overlay (1.0.3)", () => {
+  it("requests transparent tiled WMS with our colour ramp instead of FMI's opaque greyscale style", () => {
+    const url = radarTileUrl("2026-12-03T13:05:00Z");
+    expect(url).toContain("&bbox={bbox-epsg-3857}");
+    expect(url).toContain("transparent=true");
+    expect(url).toContain("format=image%2Fpng");
+    expect(url).toContain("width=256&height=256");
+    expect(url).not.toMatch(/styles=raster/);
+    const sld = radarSld();
+    for (const item of RAIN_CLASSES) expect(sld).toContain(item.color);
+    // No echo (below 0 dBZ) and outside coverage (255) must be fully transparent: no box.
+    expect(sld).toContain('quantity="64" opacity="0"');
+    expect(sld).toContain('quantity="256" opacity="0"');
+  });
+
+  it("gives the on-device radar frames a tile template", async () => {
+    const { RADAR_XML } = await import("../../packages/weather-core/test/fixtures");
+    const svc = createLocalService((async (url: string) =>
+      new Response(String(url).includes("radar") ? RADAR_XML : "{}", { status: 200 })) as unknown as typeof fetch, () => NOW);
+    const radar = (await localGetJson("/api/v1/radar", svc)) as { frames: Array<{ tileUrl?: string }> };
+    expect(radar.frames.length).toBeGreaterThan(0);
+    expect(radar.frames.every((frame) => frame.tileUrl?.includes("{bbox-epsg-3857}"))).toBe(true);
+  });
+
+  it("matches the legend pills to the tile colours", () => {
+    expect(RAIN_CLASSES.map((item) => item.color)).toEqual(["#9FD4F7", "#2FB36A", "#F5D02E", "#F28A1E", "#E5303A"]);
+    expect(copy.legendRain).toHaveLength(RAIN_CLASSES.length);
   });
 });
