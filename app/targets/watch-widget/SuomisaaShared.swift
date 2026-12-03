@@ -1,6 +1,7 @@
 // SuomisaaShared.swift
 // Shared between the Watch app and the Watch complication extension.
-// Source of truth: app/targets/_shared — tools/sync-shared.mjs copies it into both targets.
+// Source of truth: app/watch-shared (NOT targets/_shared: apple-targets would link that into every target twice).
+// tools/sync-shared.mjs copies it into both watch targets.
 // watchOS 9.0+ (Apple Watch Series 4 and newer). No third-party dependencies.
 
 import Foundation

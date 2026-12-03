@@ -1,4 +1,4 @@
-// Pure builder for the phone → watch payload (decoded by PhonePayload in targets/_shared/SuomisaaShared.swift).
+// Pure builder for the phone → watch payload (decoded by PhonePayload in watch-shared/SuomisaaShared.swift).
 // Dates are epoch seconds (Swift .secondsSince1970). Keep it small: application context is limited (~65 kB).
 import type { FavoritesState } from "../../packages/weather-core/src/favorites";
 import type { HourlyPoint } from "../../packages/weather-core/src/types";
