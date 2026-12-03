@@ -7,10 +7,12 @@ appId: com.leaplaboratory.suomisaa
     timeout: 25000
 - assertVisible:
     id: screen-weather
-- assertVisible: "Seuraavat 8 tuntia"
+- assertVisible: "24 t"
+- assertVisible: "ILMATIETEEN LAITOS"
+- assertVisible: "MET NORWAY"
 - tapOn:
     id: expand-hours
-- assertVisible: "Näytä 8 tuntia"
+- assertVisible: "Näytä vähemmän"
 - tapOn:
     id: day-row-0
 - assertVisible:

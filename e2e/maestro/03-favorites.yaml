@@ -22,5 +22,7 @@ appId: com.leaplaboratory.suomisaa
     id: screen-weather
 - tapOn:
     id: tab-favorites
-- assertVisible: "Poista"
-- tapOn: "Poista"
+- assertVisible:
+    id: favorite-remove-0
+- tapOn:
+    id: favorite-remove-0

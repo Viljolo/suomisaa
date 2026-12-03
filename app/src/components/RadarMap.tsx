@@ -21,12 +21,14 @@ export function RadarMap({
   imageUrl,
   lat,
   lon,
-  points,
+  recenterKey = 0,
+  points = [],
 }: {
   imageUrl: string | null;
   lat: number;
   lon: number;
-  points: WindPoint[];
+  recenterKey?: number;
+  points?: WindPoint[];
 }) {
   const host = useRef<HostInstance>(null);
   const mapRef = useRef<import("maplibre-gl").Map | null>(null);
@@ -34,6 +36,7 @@ export function RadarMap({
   pointsRef.current = points;
   const projectRef = useRef<(map: import("maplibre-gl").Map | null) => void>(() => undefined);
   const [ready, setReady] = useState(false);
+  const markerRef = useRef<import("maplibre-gl").Marker | null>(null);
   const [arrows, setArrows] = useState<Array<WindPoint & { x: number; y: number }>>([]);
 
   projectRef.current = (map) => {
@@ -63,10 +66,21 @@ export function RadarMap({
         container: node,
         style: STYLE,
         center: [lon, lat],
-        zoom: 8.5,
-        attributionControl: { compact: true },
+        zoom: 7,
+        attributionControl: false,
       });
+      // Floating legend, GPS button and playback bar cover the corners: keep OSM attribution visible below the legend.
+      if (!document.getElementById("suomisaa-map-ornaments")) {
+        const css = document.createElement("style");
+        css.id = "suomisaa-map-ornaments";
+        css.textContent = ".maplibregl-ctrl-top-left{top:104px}.maplibregl-ctrl-top-right{top:104px}";
+        document.head.appendChild(css);
+      }
+      map.addControl(new maplibre.AttributionControl({ compact: true }), "top-left");
       map.addControl(new maplibre.NavigationControl({ showCompass: false }), "top-right");
+      const dot = document.createElement("div");
+      dot.style.cssText = "width:18px;height:18px;border-radius:50%;border:3px solid #fff;background:#1B6EC2;box-shadow:0 1px 4px rgba(0,0,0,.35)";
+      markerRef.current = new maplibre.Marker({ element: dot }).setLngLat([lon, lat]).addTo(map);
       const refresh = () => {
         if (!map) return;
         map.resize();
@@ -87,9 +101,16 @@ export function RadarMap({
       observer?.disconnect();
       map?.remove();
       mapRef.current = null;
+      markerRef.current = null;
       setReady(false);
     };
-  }, [lat, lon]);
+    // The map is created once; moving to a new place eases the camera instead of rebuilding it.
+  }, []);
+
+  useEffect(() => {
+    mapRef.current?.easeTo({ center: [lon, lat], zoom: 7, duration: 600 });
+    markerRef.current?.setLngLat([lon, lat]);
+  }, [lat, lon, recenterKey, ready]);
 
   useEffect(() => {
     const map = mapRef.current;

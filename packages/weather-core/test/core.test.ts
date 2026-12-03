@@ -397,6 +397,6 @@ describe("url helpers (no platform URL class needed on device)", () => {
   });
 
   it("produces the MET Norway request with 4-decimal coordinates", () => {
-    expect(metForecastUrl(65.01212, 25.46514)).toBe("https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=65.0121&lon=25.4651");
+    expect(metForecastUrl(65.01212, 25.46514)).toBe("https://api.met.no/weatherapi/locationforecast/2.0/complete?lat=65.0121&lon=25.4651");
   });
 });

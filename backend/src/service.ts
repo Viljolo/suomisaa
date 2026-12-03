@@ -69,7 +69,7 @@ const WAM_PARAMS = "SigWaveHeight,WaveDirection,WavePeriod";
 const SEA = "fmi::forecast::sealevel::point::simple";
 const MAREO = "fmi::observations::mareograph::instant::simple";
 const RADAR = "fmi::radar::composite::dbz";
-const EDITED_PARAMS = "Temperature,WindSpeedMS,WindDirection,WindGust,Precipitation1h,WeatherSymbol3,Humidity,Pressure,TotalCloudCover";
+const EDITED_PARAMS = "Temperature,WindSpeedMS,WindDirection,WindGust,Precipitation1h,WeatherSymbol3,Humidity,Pressure,TotalCloudCover,FeelsLike,PoP,UVIndex";
 const MEPS_PARAMS = "Temperature,WindSpeedMS,WindDirection,WindGust,PrecipitationAmount,Humidity,Pressure,TotalCloudCover";
 
 function fmiUrl(storedQuery: string, params: Record<string, string>): string {
@@ -164,23 +164,24 @@ export class WeatherService {
         meps = [];
       }
     }
-    let hours = mergeHours(edited, meps);
-    if (hours.length < 12) {
-      try {
-        const url = metForecastUrl(lat, lon);
-        const json = await this.cache.text(url, MET_MIN_CACHE_MS, this.fetchImpl, metHeaders());
-        met = parseMetNorway(JSON.parse(json) as never);
-        hours = mergeHours(hours, met);
-      } catch {
-        met = [];
-      }
+    const fmi = mergeHours(edited, meps);
+    // MET Norway is fetched for every place so the app can compare both models side by side.
+    try {
+      const url = metForecastUrl(lat, lon);
+      const json = await this.cache.text(url, MET_MIN_CACHE_MS, this.fetchImpl, metHeaders());
+      met = parseMetNorway(JSON.parse(json) as never);
+    } catch {
+      met = [];
     }
+    const hours = fmi.length >= 12 ? fmi : mergeHours(fmi, met);
     if (!hours.length) throw new UpstreamError();
     const model = edited.length ? "fmi-edited" : meps.length ? "fmi-meps" : "met-norway";
     const attribution = [];
     if (model !== "met-norway") attribution.push(FMI_ATTRIBUTION);
-    if (model === "met-norway" || met.length) attribution.push(MET_ATTRIBUTION);
+    if (met.length) attribution.push(MET_ATTRIBUTION);
     const current = sliceHours(hours, now, 1)[0] ?? hours[0];
+    const series = (list: HourlyPoint[]) =>
+      list.length ? { current: sliceHours(list, now, 1)[0] ?? list[0], hours: list, days: aggregateDays(list, now, 10) } : null;
     return {
       location: { lat: roundCoord(lat), lon: roundCoord(lon), name: nearestPlace(lat, lon).name },
       model,
@@ -188,6 +189,7 @@ export class WeatherService {
       current,
       hours,
       days: aggregateDays(hours, now, 9),
+      sources: { fmi: series(fmi), met: series(met) },
       attribution,
     };
   }

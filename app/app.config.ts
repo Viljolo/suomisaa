@@ -1,7 +1,7 @@
 import type { ExpoConfig } from "expo/config";
 import brand from "../brand.config.json";
 
-const locationCopy = `${brand.name} näyttää sään sijaintisi mukaan. Jos et anna lupaa, näytetään ${brand.defaultLocation.name}.`;
+const locationCopy = `${brand.name} käyttää sijaintiasi näyttääkseen lähimmän paikkakunnan sääennusteen ja varoitukset.`;
 
 const config: ExpoConfig = {
   // ASCII project name: EAS cannot resolve the Xcode target for non-ASCII names (ää).
@@ -14,7 +14,7 @@ const config: ExpoConfig = {
   userInterfaceStyle: "automatic",
   ios: {
     supportsTablet: true,
-    buildNumber: "2",
+    buildNumber: "3",
     bundleIdentifier: brand.appId,
     infoPlist: {
       CFBundleDisplayName: brand.name,
@@ -24,7 +24,7 @@ const config: ExpoConfig = {
   },
   android: {
     package: brand.appId,
-    versionCode: 2,
+    versionCode: 3,
     predictiveBackGestureEnabled: false,
     adaptiveIcon: {
       backgroundColor: "#FFFFFF",

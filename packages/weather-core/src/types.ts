@@ -24,6 +24,8 @@ export interface HourlyPoint {
   pressureHpa: number | null;
   cloudCoverPct: number | null;
   feelsLikeC: number | null;
+  /** UV index (clear sky for MET Norway). Optional: not every model provides it. */
+  uvIndex?: number | null;
 }
 
 export interface DailyForecast {

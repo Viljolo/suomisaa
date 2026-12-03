@@ -1,25 +1,26 @@
-import * as Location from "expo-location";
-import { useRef, useState, useEffect } from "react";
-import { Animated, PanResponder, Platform, StyleSheet, useColorScheme, View, type HostInstance } from "react-native";
+import { useCallback, useRef, useState, useEffect } from "react";
+import { Alert, Animated, Linking, PanResponder, Platform, StyleSheet, useColorScheme, View, type HostInstance } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { StatusBar } from "expo-status-bar";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { brand } from "../../../packages/weather-core/src/brand";
 import { favoritesReducer, loadFavorites, saveFavorites, EMPTY_FAVORITES, type FavoritesAction } from "../../../packages/weather-core/src/favorites";
-import { nearestPlace } from "../../../packages/weather-core/src/places";
+import type { Place } from "../../../packages/weather-core/src/places";
+import { locate, type LocateResult } from "../location";
 import { copy } from "../copy";
 import { TabBar } from "../components/TabBar";
 import { FavoritesScreen } from "../screens/FavoritesScreen";
 import { RadarScreen } from "../screens/RadarScreen";
 import { WarningsScreen } from "../screens/WarningsScreen";
 import { WeatherScreen } from "../screens/WeatherScreen";
-import { isNightAt, skyTheme } from "../theme";
+import { skyTheme } from "../theme";
 import type { WeatherSymbol } from "../../../packages/weather-core/src/types";
 import { ThemeProvider } from "../theme-context";
 
 interface PlaceFix {
   name: string;
+  subtitle: string | null;
   lat: number;
   lon: number;
   notice: string | null;
@@ -41,6 +42,7 @@ export default function Home() {
   const [index, setIndex] = useState(0);
   const [place, setPlace] = useState<PlaceFix>({
     name: brand.defaultLocation.name,
+    subtitle: null,
     lat: brand.defaultLocation.lat,
     lon: brand.defaultLocation.lon,
     notice: null,
@@ -48,6 +50,9 @@ export default function Home() {
   });
   const [favorites, setFavorites] = useState(EMPTY_FAVORITES);
   const [symbol, setSymbol] = useState<WeatherSymbol>("cloudy");
+  const [locating, setLocating] = useState(false);
+  const [recenterKey, setRecenterKey] = useState(0);
+  const locatingRef = useRef(false);
 
   const goRef = useRef<(next: number, animated?: boolean) => void>(() => undefined);
   goRef.current = (next: number, animated = true) => {
@@ -64,6 +69,8 @@ export default function Home() {
       onMoveShouldSetPanResponderCapture: (event, gesture) => {
         const horizontal = Math.abs(gesture.dx) > 18 && Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.3;
         if (!horizontal) return false;
+        // On the radar page horizontal drags pan the map; the tab bar switches pages there.
+        if (Platform.OS !== "web" && indexRef.current === 1) return false;
         // DOM lookups only exist on web; native has no `Element`, so guard to avoid a crash on swipe.
         const target: unknown = event.nativeEvent.target;
         const element =
@@ -90,33 +97,67 @@ export default function Home() {
     loadFavorites(AsyncStorage).then(setFavorites).catch(() => undefined);
   }, []);
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const permission = await Location.requestForegroundPermissionsAsync();
-        if (permission.status !== "granted") throw new Error("denied");
-        const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-        const nearest = nearestPlace(position.coords.latitude, position.coords.longitude);
-        if (!cancelled && !picked.current) {
-          setPlace({ name: nearest.name, lat: position.coords.latitude, lon: position.coords.longitude, notice: null, kind: "here" });
-        }
-      } catch {
-        if (!cancelled && !picked.current) {
-          setPlace({
-            name: brand.defaultLocation.name,
-            lat: brand.defaultLocation.lat,
-            lon: brand.defaultLocation.lon,
-            notice: copy.fallback,
-            kind: "here",
-          });
-        }
+  /**
+   * GPS flow: permission → fresh fix with timeout → last known fix → reverse geocode.
+   * `interactive` is true when the person tapped a locate button: then failures get a clear
+   * Finnish alert (with "Avaa asetukset" when permission is off) instead of a silent fallback.
+   */
+  const runLocate = useCallback(async (interactive: boolean) => {
+    if (locatingRef.current) return;
+    locatingRef.current = true;
+    setLocating(true);
+    let result: LocateResult;
+    try {
+      result = await locate({ ask: true });
+    } finally {
+      locatingRef.current = false;
+      setLocating(false);
+    }
+    if (result.ok) {
+      if (interactive || !picked.current) {
+        picked.current = false;
+        setPlace({ ...result.place, notice: null, kind: "here" });
+        setRecenterKey((value) => value + 1);
       }
-    })();
-    return () => {
-      cancelled = true;
-    };
+      return;
+    }
+    if (!interactive) {
+      if (!picked.current) {
+        setPlace((current) =>
+          current.kind === "here" && current.name === brand.defaultLocation.name
+            ? { ...current, notice: result.reason === "denied" || result.reason === "blocked" ? copy.denied : copy.fallback }
+            : current,
+        );
+      }
+      return;
+    }
+    const settings = { text: copy.openSettings, onPress: () => Linking.openSettings().catch(() => undefined) };
+    const cancel = { text: copy.cancel, style: "cancel" as const };
+    if (Platform.OS === "web") {
+      const text = result.reason === "denied" || result.reason === "blocked" ? copy.locationDenied : copy.locationFailed;
+      if (typeof window !== "undefined") window.alert(text);
+    } else if (result.reason === "denied" || result.reason === "blocked") {
+      Alert.alert(copy.locationDeniedTitle, copy.locationDenied, [cancel, settings]);
+    } else if (result.reason === "services-off") {
+      Alert.alert(copy.locationOffTitle, copy.locationOff, [cancel, settings]);
+    } else {
+      Alert.alert(copy.locationFailedTitle, copy.locationFailed, [{ text: copy.ok }]);
+    }
   }, []);
+
+  useEffect(() => {
+    runLocate(false);
+  }, [runLocate]);
+
+  const onLocate = useCallback(() => {
+    runLocate(true);
+  }, [runLocate]);
+
+  function pick(next: { name: string; lat: number; lon: number }) {
+    picked.current = true;
+    setPlace({ ...next, subtitle: null, notice: null, kind: "picked" });
+    go(0);
+  }
 
   function dispatch(action: FavoritesAction) {
     setFavorites((current) => {
@@ -144,14 +185,15 @@ export default function Home() {
   }
 
   const scheme = useColorScheme();
-  const theme = skyTheme(symbol, scheme === "dark" || isNightAt(new Date()));
+  // Light and dark follow the system setting.
+  const theme = skyTheme(symbol, scheme === "dark");
   const pageStyle = { width: page.width, height: page.height, overflow: "hidden" as const };
 
   return (
     <ThemeProvider theme={theme}>
       <StatusBar style={theme.status} />
       <LinearGradient colors={theme.gradient} style={styles.fill}>
-        <SafeAreaView style={styles.fill} edges={["top"]}>
+        <SafeAreaView style={styles.fill} edges={["top", "left", "right"]}>
           <View
             ref={frame}
             style={styles.clip}
@@ -164,28 +206,38 @@ export default function Home() {
                   lat={place.lat}
                   lon={place.lon}
                   placeName={place.name}
+                  subtitle={place.subtitle}
                   notice={place.notice}
                   favorites={favorites}
+                  locating={locating}
                   onToggleFavorite={dispatch}
                   onSymbol={setSymbol}
+                  onLocate={onLocate}
+                  onPick={(next: Place) => pick(next)}
                 />
               </View>
               <View style={pageStyle}>
-                <RadarScreen lat={place.lat} lon={place.lon} />
+                <RadarScreen lat={place.lat} lon={place.lon} locating={locating} recenterKey={recenterKey} onLocate={onLocate} />
               </View>
               <View style={pageStyle}>
-                <WarningsScreen lat={place.lat} lon={place.lon} />
+                <WarningsScreen
+                  lat={place.lat}
+                  lon={place.lon}
+                  placeName={place.subtitle ? `${place.name}, ${place.subtitle}` : place.name}
+                  favorites={favorites.items}
+                />
               </View>
               <View style={pageStyle}>
                 <FavoritesScreen
                   current={place}
                   favorites={favorites}
                   dispatch={dispatch}
-                  onSelect={(next) => {
-                    picked.current = true;
-                    setPlace({ ...next, notice: null, kind: "picked" });
+                  locating={locating}
+                  onLocate={() => {
+                    onLocate();
                     go(0);
                   }}
+                  onSelect={pick}
                 />
               </View>
             </Animated.View>

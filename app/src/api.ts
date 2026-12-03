@@ -35,7 +35,15 @@ export interface WeatherResponse {
   current: HourlyPoint;
   hours: HourlyPoint[];
   days: DailyForecast[];
+  /** Both models separately, for the side-by-side comparison. Missing on older backends. */
+  sources?: { fmi: ModelSeries | null; met: ModelSeries | null };
   attribution: Array<{ name: string; license: string; url: string }>;
+}
+
+export interface ModelSeries {
+  current: HourlyPoint;
+  hours: HourlyPoint[];
+  days: DailyForecast[];
 }
 
 export interface WarningView {

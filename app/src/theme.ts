@@ -37,6 +37,19 @@ export interface SkyTheme {
   /** Warm sun accent for sun icons and highlights. */
   sun: string;
   track: string;
+  /** Solid row/card surface for tables (more opaque than `card`). */
+  surface: string;
+  /** Hairline separators inside cards. */
+  line: string;
+  /** Floating pill controls (tab bar, header actions). */
+  pill: string;
+  pillBorder: string;
+  /** Active tab pill highlight. */
+  pillActive: string;
+  /** Calm "all good" green for empty warning state. */
+  good: string;
+  /** Heart / favourite colour. */
+  heart: string;
   night: boolean;
   status: "light" | "dark";
 }
@@ -54,6 +67,13 @@ function dayTheme(gradient: [string, string, string]): SkyTheme {
     sky: palette.sky,
     sun: palette.sun,
     track: "rgba(0,53,128,0.14)",
+    surface: "rgba(255,255,255,0.94)",
+    line: "rgba(15,30,54,0.08)",
+    pill: "rgba(255,255,255,0.82)",
+    pillBorder: "rgba(15,30,54,0.10)",
+    pillActive: "rgba(0,53,128,0.10)",
+    good: "#1E9E5A",
+    heart: "#E5484D",
     night: false,
     status: "dark",
   };
@@ -72,6 +92,13 @@ function nightTheme(gradient: [string, string, string]): SkyTheme {
     sky: palette.skyLight,
     sun: palette.sunBright,
     track: "rgba(255,255,255,0.24)",
+    surface: "rgba(20,40,72,0.92)",
+    line: "rgba(255,255,255,0.10)",
+    pill: "rgba(16,34,62,0.90)",
+    pillBorder: "rgba(255,255,255,0.14)",
+    pillActive: "rgba(255,255,255,0.14)",
+    good: "#3DD68C",
+    heart: "#FF6B6F",
     night: true,
     status: "light",
   };

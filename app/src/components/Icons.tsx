@@ -1,0 +1,119 @@
+import Svg, { Circle, Path } from "react-native-svg";
+
+interface IconProps {
+  size?: number;
+  color: string;
+}
+
+export function SearchIcon({ size = 20, color }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Circle cx="10.5" cy="10.5" r="6.5" stroke={color} strokeWidth="2.2" fill="none" />
+      <Path d="M15.5 15.5L20.5 20.5" stroke={color} strokeWidth="2.2" strokeLinecap="round" />
+    </Svg>
+  );
+}
+
+export function LocateIcon({ size = 20, color, filled = false }: IconProps & { filled?: boolean }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path d="M21 3L3 10.5l7.5 3 3 7.5z" stroke={color} strokeWidth="2" strokeLinejoin="round" fill={filled ? color : "none"} />
+    </Svg>
+  );
+}
+
+export function HeartIcon({ size = 20, color, filled = false }: IconProps & { filled?: boolean }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path
+        d="M12 20.5s-7.5-4.6-9.2-9.3C1.6 7.8 3.8 4.5 7.2 4.5c2 0 3.6 1.1 4.8 2.8 1.2-1.7 2.8-2.8 4.8-2.8 3.4 0 5.6 3.3 4.4 6.7-1.7 4.7-9.2 9.3-9.2 9.3z"
+        stroke={color}
+        strokeWidth="2"
+        strokeLinejoin="round"
+        fill={filled ? color : "none"}
+      />
+    </Svg>
+  );
+}
+
+export function ChevronIcon({ size = 16, color, direction = "down" }: IconProps & { direction?: "down" | "up" | "right" }) {
+  const d = direction === "down" ? "M6 9l6 6 6-6" : direction === "up" ? "M6 15l6-6 6 6" : "M9 6l6 6-6 6";
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path d={d} stroke={color} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    </Svg>
+  );
+}
+
+export function PlayIcon({ size = 18, color }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path d="M7 4.5v15l12.5-7.5z" fill={color} />
+    </Svg>
+  );
+}
+
+export function PauseIcon({ size = 18, color }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z" fill={color} />
+    </Svg>
+  );
+}
+
+export function PlusIcon({ size = 18, color }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path d="M12 5v14M5 12h14" stroke={color} strokeWidth="2.4" strokeLinecap="round" />
+    </Svg>
+  );
+}
+
+export function CheckIcon({ size = 18, color }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path d="M5 12.5l4.5 4.5L19 7.5" stroke={color} strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    </Svg>
+  );
+}
+
+export function SunLineIcon({ size = 16, color }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Circle cx="12" cy="12" r="4.5" fill={color} />
+      <Path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M18.7 5.3l-1.8 1.8M7.1 16.9l-1.8 1.8" stroke={color} strokeWidth="1.8" strokeLinecap="round" />
+    </Svg>
+  );
+}
+
+/** Tab bar glyphs. */
+export function TabIcon({ name, size = 22, color }: IconProps & { name: "weather" | "radar" | "warnings" | "favorites" }) {
+  if (name === "weather") {
+    return (
+      <Svg width={size} height={size} viewBox="0 0 24 24">
+        <Circle cx="9" cy="8.5" r="3.5" stroke={color} strokeWidth="1.9" fill="none" />
+        <Path d="M8 19.5h9a3.5 3.5 0 0 0 .4-7 5 5 0 0 0-9.4 1.3A2.9 2.9 0 0 0 8 19.5z" stroke={color} strokeWidth="1.9" strokeLinejoin="round" fill="none" />
+      </Svg>
+    );
+  }
+  if (name === "radar") {
+    return (
+      <Svg width={size} height={size} viewBox="0 0 24 24">
+        <Circle cx="12" cy="12" r="8.5" stroke={color} strokeWidth="1.9" fill="none" />
+        <Circle cx="12" cy="12" r="4.5" stroke={color} strokeWidth="1.9" fill="none" />
+        <Path d="M12 12l6-6" stroke={color} strokeWidth="1.9" strokeLinecap="round" />
+        <Circle cx="12" cy="12" r="1.4" fill={color} />
+      </Svg>
+    );
+  }
+  if (name === "warnings") {
+    return (
+      <Svg width={size} height={size} viewBox="0 0 24 24">
+        <Path d="M12 3.5l9.5 16.5h-19z" stroke={color} strokeWidth="1.9" strokeLinejoin="round" fill="none" />
+        <Path d="M12 10v4.5" stroke={color} strokeWidth="2" strokeLinecap="round" />
+        <Circle cx="12" cy="17.3" r="1.2" fill={color} />
+      </Svg>
+    );
+  }
+  return <HeartIcon size={size} color={color} />;
+}

@@ -1,47 +1,142 @@
-import Svg, { Circle, Path, Rect } from "react-native-svg";
+import Svg, { Circle, G, Path } from "react-native-svg";
 import type { WeatherSymbol } from "../../../packages/weather-core/src/types";
-import { palette } from "../theme";
 import { useTheme } from "../theme-context";
 
-export function WeatherIcon({ symbol, size = 36 }: { symbol: WeatherSymbol; size?: number }) {
+/** Crisp two-tone weather glyphs. `night` swaps the sun for a moon. */
+export function WeatherIcon({ symbol, size = 36, night = false }: { symbol: WeatherSymbol; size?: number; night?: boolean }) {
   const theme = useTheme();
-  const cloud = theme.night ? "#D6E4F7" : palette.sky;
-  const accent = theme.sun;
-  if (symbol === "clear") {
-    return (
-      <Svg width={size} height={size} viewBox="0 0 48 48">
-        <Circle cx="24" cy="24" r="10" fill={accent} />
-        <Path d="M24 4v6M24 38v6M4 24h6M38 24h6M9 9l4 4M35 35l4 4M39 9l-4 4M13 35l-4 4" stroke={accent} strokeWidth="3" strokeLinecap="round" />
-      </Svg>
+  const cloud = theme.night ? "#DCE7F5" : "#B9CCE2";
+  const cloudDark = theme.night ? "#9FB3CC" : "#7E95B2";
+  const sun = theme.sun;
+  const moon = theme.night ? "#F3E6B5" : "#C9B26A";
+  const rain = theme.sky;
+  const snow = theme.night ? "#FFFFFF" : "#5B8FD0";
+
+  const sunOrMoon = (cx: number, cy: number, r: number) =>
+    night ? (
+      <Path d={`M${cx + r * 0.35} ${cy - r} a${r} ${r} 0 1 0 ${r * 0.65} ${r * 1.55} a${r * 0.82} ${r * 0.82} 0 0 1 ${-r * 0.65} ${-r * 1.55}z`} fill={moon} />
+    ) : (
+      <G>
+        <Circle cx={cx} cy={cy} r={r * 0.62} fill={sun} />
+        {[0, 45, 90, 135, 180, 225, 270, 315].map((angle) => {
+          const a = (angle * Math.PI) / 180;
+          const x1 = cx + Math.cos(a) * r * 0.86;
+          const y1 = cy + Math.sin(a) * r * 0.86;
+          const x2 = cx + Math.cos(a) * r * 1.18;
+          const y2 = cy + Math.sin(a) * r * 1.18;
+          return <Path key={angle} d={`M${x1} ${y1}L${x2} ${y2}`} stroke={sun} strokeWidth={2.6} strokeLinecap="round" />;
+        })}
+      </G>
     );
-  }
-  if (symbol === "snow" || symbol === "sleet") {
-    return (
-      <Svg width={size} height={size} viewBox="0 0 48 48">
-        <Path d="M24 6v36M8 24h32M12 12l24 24M36 12L12 36" stroke={theme.night ? palette.snow : palette.skyLight} strokeWidth="3" strokeLinecap="round" />
-      </Svg>
-    );
-  }
-  if (symbol === "thunder") {
-    return (
-      <Svg width={size} height={size} viewBox="0 0 48 48">
-        <Path d="M16 30h10l-4 12 14-18H24l4-12z" fill={accent} />
-      </Svg>
-    );
-  }
-  if (symbol === "rain" || symbol === "showers" || symbol === "drizzle") {
-    return (
-      <Svg width={size} height={size} viewBox="0 0 48 48">
-        <Path d="M14 22a8 8 0 0 1 15-4 7 7 0 0 1 7 7H14z" fill={cloud} />
-        <Path d="M16 32l-3 8M24 32l-3 8M32 32l-3 8" stroke={theme.sky} strokeWidth="3" strokeLinecap="round" />
-      </Svg>
-    );
+
+  const cloudShape = (fill: string, dy = 0) => (
+    <Path d={`M14 ${36 + dy}h21a8 8 0 0 0 0-16 11 11 0 0 0-21 3 6.5 6.5 0 0 0 0 13z`} fill={fill} />
+  );
+
+  const drops = (count: number, length: number) => (
+    <G>
+      {Array.from({ length: count }, (_, i) => {
+        const x = 17 + i * (14 / Math.max(1, count - 1));
+        return <Path key={i} d={`M${x} 39l-2 ${length}`} stroke={rain} strokeWidth={2.6} strokeLinecap="round" />;
+      })}
+    </G>
+  );
+
+  const flakes = (positions: number[]) => (
+    <G>
+      {positions.map((x) => (
+        <G key={x}>
+          <Path d={`M${x} 39v7M${x - 3} 40.8l6 3.4M${x + 3} 40.8l-6 3.4`} stroke={snow} strokeWidth={1.8} strokeLinecap="round" />
+        </G>
+      ))}
+    </G>
+  );
+
+  let body;
+  switch (symbol) {
+    case "clear":
+      body = sunOrMoon(24, 24, 13);
+      break;
+    case "partly":
+      body = (
+        <G>
+          {sunOrMoon(17, 16, 10)}
+          {cloudShape(cloud, 4)}
+        </G>
+      );
+      break;
+    case "cloudy":
+      body = (
+        <G>
+          <Path d="M20 27h16a6 6 0 0 0 0-12 8.5 8.5 0 0 0-16 2.3" fill={cloudDark} />
+          {cloudShape(cloud, 2)}
+        </G>
+      );
+      break;
+    case "fog":
+      body = (
+        <G>
+          {cloudShape(cloud, -4)}
+          <Path d="M9 38h30M13 44h22" stroke={cloudDark} strokeWidth={3} strokeLinecap="round" />
+        </G>
+      );
+      break;
+    case "drizzle":
+      body = (
+        <G>
+          {cloudShape(cloud)}
+          {drops(3, 3)}
+        </G>
+      );
+      break;
+    case "rain":
+      body = (
+        <G>
+          {cloudShape(cloudDark)}
+          {drops(3, 6)}
+        </G>
+      );
+      break;
+    case "showers":
+      body = (
+        <G>
+          {sunOrMoon(15, 14, 9)}
+          {cloudShape(cloud)}
+          {drops(2, 6)}
+        </G>
+      );
+      break;
+    case "snow":
+      body = (
+        <G>
+          {cloudShape(cloud)}
+          {flakes([17, 31])}
+        </G>
+      );
+      break;
+    case "sleet":
+      body = (
+        <G>
+          {cloudShape(cloud)}
+          <Path d="M18 39l-2 6" stroke={rain} strokeWidth={2.6} strokeLinecap="round" />
+          {flakes([30])}
+        </G>
+      );
+      break;
+    case "thunder":
+      body = (
+        <G>
+          {cloudShape(cloudDark, -2)}
+          <Path d="M25 33l-5 8h5l-3 7 9-10h-5l3-5z" fill={sun} />
+        </G>
+      );
+      break;
+    default:
+      body = cloudShape(cloud);
   }
   return (
     <Svg width={size} height={size} viewBox="0 0 48 48">
-      <Rect x="8" y="18" width="32" height="14" rx="7" fill={cloud} opacity={symbol === "fog" ? 0.45 : 0.9} />
-      <Circle cx="18" cy="20" r="8" fill={cloud} />
-      <Circle cx="30" cy="18" r="10" fill={cloud} />
+      {body}
     </Svg>
   );
 }

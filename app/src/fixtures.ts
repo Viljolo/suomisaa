@@ -2,7 +2,7 @@ import type { MarineResponse, RadarResponse, WarningsResponse, WeatherResponse }
 import type { PollenResponse } from "./api";
 import type { HourlyPoint } from "../../packages/weather-core/src/types";
 import { aggregateDays } from "../../packages/weather-core/src/forecast";
-import { FMI_ATTRIBUTION } from "../../packages/weather-core/src/types";
+import { FMI_ATTRIBUTION, MET_ATTRIBUTION } from "../../packages/weather-core/src/types";
 
 function hour(index: number, symbol: HourlyPoint["symbol"], temperature: number, precipitation: number): HourlyPoint {
   const time = new Date(Date.parse("2026-12-02T12:00:00Z") + index * 3600_000).toISOString();
@@ -34,14 +34,30 @@ const hours = [
   ...Array.from({ length: 16 }, (_, index) => hour(8 + index, index % 4 === 0 ? "snow" : "cloudy", 1 - (index % 5), index % 5 === 0 ? 0.2 : 0)),
 ];
 
+const metHours: HourlyPoint[] = hours.map((point, index) => ({
+  ...point,
+  temperatureC: point.temperatureC == null ? null : point.temperatureC - 1,
+  windSpeedMs: point.windSpeedMs == null ? null : point.windSpeedMs - 1,
+  windDirectionDeg: 230,
+  precipitationMm: index % 3 === 1 ? point.precipitationMm + 0.2 : point.precipitationMm,
+  precipitationProbability: point.precipitationMm > 0 ? 70 : 5,
+  uvIndex: 0.1,
+}));
+
+const FIXTURE_NOW = new Date("2026-12-02T12:30:00Z");
+
 export const fixtureWeather: WeatherResponse = {
   location: { lat: 60.1699, lon: 24.9384, name: "Helsinki" },
   model: "fmi-edited",
   issuedAt: "2026-12-02T12:30:00Z",
   current: hours[0],
   hours,
-  days: aggregateDays(hours, new Date("2026-12-02T12:30:00Z"), 9),
-  attribution: [FMI_ATTRIBUTION],
+  days: aggregateDays(hours, FIXTURE_NOW, 9),
+  sources: {
+    fmi: { current: hours[0], hours, days: aggregateDays(hours, FIXTURE_NOW, 10) },
+    met: { current: metHours[0], hours: metHours, days: aggregateDays(metHours, FIXTURE_NOW, 10) },
+  },
+  attribution: [FMI_ATTRIBUTION, MET_ATTRIBUTION],
 };
 
 export const fixtureWarnings: WarningsResponse = {

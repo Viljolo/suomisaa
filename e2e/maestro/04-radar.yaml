@@ -18,7 +18,9 @@ appId: com.leaplaboratory.suomisaa
     duration: 400
 - tapOn:
     id: radar-play
-- assertVisible: "Tauko"
+- assertVisible:
+    id: radar-play
 - tapOn:
     id: radar-play
-- assertVisible: "Toista"
+- assertVisible:
+    id: radar-locate

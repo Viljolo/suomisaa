@@ -1,45 +1,79 @@
-import { useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { sliceHours } from "../../../packages/weather-core/src/forecast";
+import { useEffect, useMemo, useState } from "react";
+import { LayoutAnimation, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, UIManager, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { favoriteId } from "../../../packages/weather-core/src/favorites";
-import { symbolLabelFi, type WeatherSymbol } from "../../../packages/weather-core/src/types";
+import { symbolLabelFi, type DailyForecast, type HourlyPoint, type WeatherSymbol } from "../../../packages/weather-core/src/types";
 import type { FavoritesState, FavoritesAction } from "../../../packages/weather-core/src/favorites";
+import type { Place } from "../../../packages/weather-core/src/places";
+import { isDark, sunTimes } from "../../../packages/weather-core/src/sun";
 import { getJson, useFixtures, type MarineResponse, type PollenResponse, type WeatherResponse } from "../api";
+import { compareSeries, dayRainRisk, dayRows, hourRows, threeHourSlots, type DayRow } from "../compare";
 import { fixtureMarine, fixturePollen, fixtureWeather } from "../fixtures";
 import { copy } from "../copy";
-import { clock, compassFi, mm, ms, temp, tempPrecise } from "../format";
+import { dayLabel, hourLabel, mmShort, ms, pct, signedTemp, temp, tempPrecise, uvLabel } from "../format";
 import { Glass } from "../components/Glass";
+import { ChevronIcon, HeartIcon, LocateIcon, SearchIcon, SunLineIcon } from "../components/Icons";
+import { PillCluster, PillIconButton } from "../components/PillButton";
+import { PlaceSearch } from "../components/PlaceSearch";
 import { WeatherIcon } from "../components/WeatherIcon";
+import { WindBadge } from "../components/WindBadge";
+import { useBottomSpace } from "../layout";
 import { useTheme } from "../theme-context";
-import { brand } from "../../../packages/weather-core/src/brand";
+
+if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {
+  UIManager.setLayoutAnimationEnabledExperimental(true);
+}
+
+const TIME_COL = 54;
+
+function smooth() {
+  LayoutAnimation.configureNext(LayoutAnimation.create(220, LayoutAnimation.Types.easeInEaseOut, LayoutAnimation.Properties.opacity));
+}
 
 export function WeatherScreen({
   lat,
   lon,
   placeName,
+  subtitle,
   notice,
   favorites,
+  locating,
   onToggleFavorite,
   onSymbol,
+  onLocate,
+  onPick,
 }: {
   lat: number;
   lon: number;
   placeName: string;
+  subtitle: string | null;
   notice: string | null;
   favorites: FavoritesState;
+  locating: boolean;
   onToggleFavorite: (action: FavoritesAction) => void;
   onSymbol: (symbol: WeatherSymbol) => void;
+  onLocate: () => void;
+  onPick: (place: Place) => void;
 }) {
   const theme = useTheme();
+  const bottomSpace = useBottomSpace();
+  const insets = useSafeAreaInsets();
   const [expanded, setExpanded] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [openDay, setOpenDay] = useState<string | null>(null);
+  const [searching, setSearching] = useState(false);
   const [weather, setWeather] = useState<WeatherResponse | null>(null);
   const [marine, setMarine] = useState<MarineResponse | null>(null);
   const [pollen, setPollen] = useState<PollenResponse | null>(null);
   const [error, setError] = useState(false);
   const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
+  const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -83,164 +117,363 @@ export function WeatherScreen({
   }, [weather, onSymbol]);
 
   const saved = favorites.items.some((item) => item.id === favoriteId(lat, lon));
-  const hours = weather ? sliceHours(weather.hours, new Date(), expanded ? 24 : 8) : [];
+  const series = useMemo(() => (weather ? compareSeries(weather) : null), [weather]);
+  const hours = useMemo(() => (series ? hourRows(series, now, expanded ? 24 : 8) : []), [series, now, expanded]);
+  const days = useMemo(() => (series ? dayRows(series, 10) : []), [series]);
+  const sun = sunTimes(now, lat, lon);
+  const nowLabel = hourLabel(now.toISOString());
+  const dark = (time: string) => isDark(new Date(time), lat, lon);
 
   return (
-    <ScrollView testID="screen-weather" contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-      <View style={styles.wordmark}>
-        <View style={[styles.sunDot, { backgroundColor: theme.sun }]} />
-        <Text style={[styles.brand, { color: theme.primary }]}>{brand.name.toUpperCase()}</Text>
-      </View>
-      <View style={styles.heroRow}>
-        <View style={{ flex: 1 }}>
-          <Text style={[styles.place, { color: theme.primary }]}>{placeName}</Text>
-          {notice ? <Text style={[styles.notice, { color: theme.ink }]}>{notice}</Text> : null}
-        </View>
-        <Pressable
-          testID="favorite-toggle"
-          accessibilityRole="button"
-          onPress={() =>
-            onToggleFavorite({
-              type: "toggle",
-              place: { name: placeName, lat, lon },
-              savedAt: new Date().toISOString(),
-            })
-          }
-          style={[styles.favorite, { borderColor: theme.cardBorder, backgroundColor: theme.card }]}
-        >
-          <Text style={[styles.favoriteText, { color: theme.ink }]}>{saved ? copy.removeFavorite : copy.saveFavorite}</Text>
-        </Pressable>
-      </View>
-
-      {loading ? (
-        <Text testID="weather-loading" style={[styles.status, { color: theme.ink }]}>
-          {copy.loading}
-        </Text>
-      ) : null}
-      {error ? (
-        <Glass style={styles.errorCard}>
-          <View testID="weather-error" style={styles.errorBody}>
-            <Text style={[styles.errorTitle, { color: theme.ink }]}>{copy.error}</Text>
-            <Text style={[styles.errorHint, { color: theme.muted }]}>{copy.errorHint}</Text>
-            <Pressable
-              testID="weather-retry"
-              accessibilityRole="button"
-              onPress={() => setAttempt((value) => value + 1)}
-              style={[styles.retry, { backgroundColor: theme.accent }]}
+    <View style={styles.fill}>
+      <ScrollView
+        testID="screen-weather"
+        contentContainerStyle={[styles.content, { paddingBottom: bottomSpace }]}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.header}>
+          <View style={styles.headerText}>
+            <Text testID="place-name" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.place, { color: theme.primary }]}>
+              {placeName}
+            </Text>
+            <Text style={[styles.subtitle, { color: theme.muted }]} numberOfLines={1}>
+              {[subtitle, `klo ${nowLabel}`].filter(Boolean).join(" · ")}
+            </Text>
+            <View style={styles.sunRow} accessibilityLabel={sun.sunrise && sun.sunset ? `${copy.sunrise} ${hourLabel(sun.sunrise)}, ${copy.sunset} ${hourLabel(sun.sunset)}` : undefined}>
+              {sun.state === "normal" && sun.sunrise && sun.sunset ? (
+                <>
+                  <Text style={[styles.sunText, { color: theme.ink }]}>{hourLabel(sun.sunrise)}</Text>
+                  <SunLineIcon color={theme.sun} size={16} />
+                  <Text style={[styles.sunText, { color: theme.ink }]}>{hourLabel(sun.sunset)}</Text>
+                </>
+              ) : (
+                <Text style={[styles.sunText, { color: theme.ink }]}>{sun.state === "polar-night" ? copy.polarNight : copy.midnightSun}</Text>
+              )}
+            </View>
+          </View>
+          <PillCluster>
+            <PillIconButton testID="open-search" label={copy.search} onPress={() => setSearching(true)}>
+              <SearchIcon color={theme.ink} />
+            </PillIconButton>
+            <PillIconButton testID="locate" label={locating ? copy.locating : copy.locate} busy={locating} onPress={onLocate}>
+              <LocateIcon color={theme.ink} />
+            </PillIconButton>
+            <PillIconButton
+              testID="favorite-toggle"
+              label={saved ? copy.removeFavorite : copy.saveFavorite}
+              onPress={() =>
+                onToggleFavorite({
+                  type: "toggle",
+                  place: { name: subtitle ? `${placeName}, ${subtitle}` : placeName, lat, lon },
+                  savedAt: new Date().toISOString(),
+                })
+              }
             >
-              <Text style={[styles.retryText, { color: theme.onAccent }]}>{copy.retry}</Text>
-            </Pressable>
-          </View>
-        </Glass>
-      ) : null}
+              <HeartIcon color={saved ? theme.heart : theme.ink} filled={saved} />
+            </PillIconButton>
+          </PillCluster>
+        </View>
+        {notice ? <Text style={[styles.notice, { color: theme.ink }]}>{notice}</Text> : null}
 
-      {weather ? (
-        <View testID="weather-ready">
-          <View style={styles.now}>
-            <WeatherIcon symbol={weather.current.symbol} size={72} />
-            <Text style={[styles.temp, { color: theme.primary }]}>{tempPrecise(weather.current.temperatureC)}</Text>
-          </View>
-          <Text style={[styles.summary, { color: theme.ink }]}>{symbolLabelFi[weather.current.symbol]}</Text>
-          <Text style={[styles.summarySub, { color: theme.muted }]}>
-            {copy.wind} {ms(weather.current.windSpeedMs)} {compassFi(weather.current.windDirectionDeg)}
-            {weather.current.feelsLikeC != null ? ` · ${copy.feels} ${temp(weather.current.feelsLikeC)}` : ""}
+        {loading && !weather ? (
+          <Text testID="weather-loading" style={[styles.status, { color: theme.ink }]}>
+            {copy.loading}
           </Text>
-          <Text style={[styles.precip, { color: theme.ink }]}>
-            {weather.current.precipitationMm > 0 ? `${copy.precip} ${mm(weather.current.precipitationMm)}` : copy.noRain}
-          </Text>
-
-          <Glass style={styles.block}>
-            <View style={styles.rowBetween}>
-              <Text style={[styles.section, { color: theme.primary }]}>{expanded ? copy.hoursTitle24 : copy.hoursTitle}</Text>
-              <Pressable testID="expand-hours" accessibilityRole="button" onPress={() => setExpanded((value) => !value)}>
-                <Text style={[styles.link, { color: theme.accent }]}>{expanded ? copy.show8 : copy.show24}</Text>
+        ) : null}
+        {error ? (
+          <Glass>
+            <View testID="weather-error" style={styles.errorBody}>
+              <Text style={[styles.errorTitle, { color: theme.ink }]}>{copy.error}</Text>
+              <Text style={[styles.errorHint, { color: theme.muted }]}>{copy.errorHint}</Text>
+              <Pressable
+                testID="weather-retry"
+                accessibilityRole="button"
+                onPress={() => setAttempt((value) => value + 1)}
+                style={[styles.retry, { backgroundColor: theme.accent }]}
+              >
+                <Text style={[styles.retryText, { color: theme.onAccent }]}>{copy.retry}</Text>
               </Pressable>
             </View>
-            <View style={styles.hourGrid}>
-              {hours.map((hour) => (
-                <View key={hour.time} style={styles.hour}>
-                  <Text style={[styles.hourTime, { color: theme.muted }]}>{clock(hour.time)}</Text>
-                  <WeatherIcon symbol={hour.symbol} size={28} />
-                  <Text style={[styles.hourTemp, { color: theme.ink }]}>{temp(hour.temperatureC)}</Text>
-                  <Text style={[styles.hourRain, { color: hour.precipitationMm > 0 ? theme.sky : theme.muted }]}>{mm(hour.precipitationMm)}</Text>
+          </Glass>
+        ) : null}
+
+        {weather && series ? (
+          <View testID="weather-ready" style={styles.stack}>
+            <Glass style={styles.hero}>
+              <View style={styles.heroRow}>
+                <HeroColumn label={copy.fmi} point={series.fmi?.current ?? null} night={dark(now.toISOString())} />
+                <View style={[styles.heroDivider, { backgroundColor: theme.line }]} />
+                <HeroColumn label={copy.met} point={series.met?.current ?? null} night={dark(now.toISOString())} />
+              </View>
+            </Glass>
+
+            <Glass style={styles.tableCard}>
+              <TableHeader title={copy.hoursTitle} />
+              {hours.map((row, index) => (
+                <View key={row.time} style={[styles.tableRow, index > 0 ? { borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.line } : null]}>
+                  <Text style={[styles.timeCol, styles.timeText, { color: theme.ink }]}>{hourLabel(row.time)}</Text>
+                  <PointCell point={row.fmi} night={dark(row.time)} />
+                  <PointCell point={row.met} night={dark(row.time)} />
                 </View>
               ))}
+              <Pressable
+                testID="expand-hours"
+                accessibilityRole="button"
+                onPress={() => {
+                  smooth();
+                  setExpanded((value) => !value);
+                }}
+                style={[styles.moreButton, { borderColor: theme.line }]}
+              >
+                <Text style={[styles.link, { color: theme.accent }]}>{expanded ? copy.show8 : copy.show24}</Text>
+                <ChevronIcon color={theme.accent} direction={expanded ? "up" : "down"} />
+              </Pressable>
+            </Glass>
+
+            <Glass style={styles.tableCard}>
+              <TableHeader title={copy.daysTitle} chevronSpace />
+              {days.map((row, index) => {
+                const open = openDay === row.date;
+                const label = dayLabel(row.date);
+                return (
+                  <View key={row.date} style={index > 0 ? { borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.line } : null}>
+                    <Pressable
+                      testID={`day-row-${index}`}
+                      accessibilityRole="button"
+                      accessibilityState={{ expanded: open }}
+                      onPress={() => {
+                        smooth();
+                        setOpenDay(open ? null : row.date);
+                      }}
+                      style={styles.tableRow}
+                    >
+                      <View style={styles.timeCol}>
+                        <Text style={[styles.dayName, { color: theme.ink }]}>{label.weekday}</Text>
+                        <Text style={[styles.dayDate, { color: theme.muted }]}>{label.date}</Text>
+                      </View>
+                      <DayCell day={row.fmi} />
+                      <DayCell day={row.met} />
+                      <View style={styles.chevron}>
+                        <ChevronIcon color={theme.muted} direction={open ? "up" : "down"} />
+                      </View>
+                    </Pressable>
+                    {open ? <DayPanel row={row} index={index} dark={dark} /> : null}
+                  </View>
+                );
+              })}
+            </Glass>
+
+            <Pressable
+              testID="details-toggle"
+              accessibilityRole="button"
+              onPress={() => {
+                smooth();
+                setDetailsOpen((value) => !value);
+              }}
+            >
+              <Glass>
+                <View style={styles.rowBetween}>
+                  <Text style={[styles.section, { color: theme.primary }]}>{detailsOpen ? copy.hideDetails : copy.details}</Text>
+                  <ChevronIcon color={theme.muted} direction={detailsOpen ? "up" : "down"} />
+                </View>
+                {detailsOpen ? (
+                  <View style={styles.metrics}>
+                    <Metric label={copy.humidity} value={weather.current.humidityPct == null ? "–" : `${Math.round(weather.current.humidityPct)} %`} />
+                    <Metric label={copy.pressure} value={weather.current.pressureHpa == null ? "–" : `${Math.round(weather.current.pressureHpa)} hPa`} />
+                    <Metric label={copy.gust} value={ms(weather.current.windGustMs)} />
+                    <Metric label={copy.cloud} value={weather.current.cloudCoverPct == null ? "–" : `${Math.round(weather.current.cloudCoverPct)} %`} />
+                    <Metric label={copy.waveHeight} value={marine?.waveHeightM == null ? "–" : `${marine.waveHeightM.toFixed(1).replace(".", ",")} m`} />
+                    <Metric label={copy.waveDir} value={marine?.waveDirectionDeg == null ? "–" : `${Math.round(marine.waveDirectionDeg)}°`} />
+                    <Metric label={copy.wavePeriod} value={marine?.wavePeriodS == null ? "–" : `${Math.round(marine.wavePeriodS)} s`} />
+                    <Metric label={copy.seaLevel} value={marine?.seaLevelCm == null ? "–" : `${Math.round(marine.seaLevelCm)} cm`} />
+                    <Metric label={copy.waterTemp} value={marine?.waterTemperatureC == null ? "–" : tempPrecise(marine.waterTemperatureC)} />
+                    {marine?.waveOffshore ? <Text style={[styles.note, { color: theme.ink }]}>{copy.waveOffshore}</Text> : null}
+                    {marine && !marine.stationName ? <Text style={[styles.note, { color: theme.muted }]}>{copy.inlandMarine}</Text> : null}
+                  </View>
+                ) : null}
+              </Glass>
+            </Pressable>
+
+            <View testID="pollen-card">
+              <Glass>
+                <Text style={[styles.section, { color: theme.primary }]}>{copy.pollen}</Text>
+                {pollen ? <Text style={[styles.note, { color: theme.ink }]}>{pollen.note}</Text> : null}
+                {pollen?.types.map((type) => (
+                  <View key={type.id} style={styles.pollenRow}>
+                    <Text style={[styles.pollenName, { color: theme.ink }]}>{type.nameFi}</Text>
+                    <Text style={[styles.pollenLabel, { color: theme.muted }]}>{type.labelFi}</Text>
+                  </View>
+                ))}
+              </Glass>
             </View>
-          </Glass>
 
-          <Glass style={styles.block}>
-            <Text style={[styles.section, { color: theme.primary }]}>{copy.daysTitle}</Text>
-            {weather.days.map((day, index) => {
-              const open = openDay === day.date;
-              return (
-                <View key={day.date}>
-                  <Pressable
-                    testID={`day-row-${index}`}
-                    accessibilityRole="button"
-                    onPress={() => setOpenDay(open ? null : day.date)}
-                    style={styles.dayRow}
-                  >
-                    <Text style={[styles.dayName, { color: theme.ink }]}>{day.weekdayFi}</Text>
-                    <WeatherIcon symbol={day.symbol} size={26} />
-                    <Text style={[styles.dayRain, { color: theme.muted }]}>{mm(day.precipitationMm)}</Text>
-                    <Text style={[styles.dayTemps, { color: theme.ink }]}>
-                      {temp(day.tempMaxC)} {temp(day.tempMinC)}
-                    </Text>
-                  </Pressable>
-                  {open ? (
-                    <View testID={`day-panel-${index}`} style={styles.dayPanel}>
-                      {day.hours.map((hour) => (
-                        <Text key={hour.time} style={[styles.dayHour, { color: theme.ink }]}>
-                          {clock(hour.time)}  {temp(hour.temperatureC)}  {symbolLabelFi[hour.symbol]}  {mm(hour.precipitationMm)}  {ms(hour.windSpeedMs)}
-                        </Text>
-                      ))}
-                    </View>
-                  ) : null}
-                </View>
-              );
-            })}
-          </Glass>
-
-          <Pressable testID="details-toggle" accessibilityRole="button" onPress={() => setDetailsOpen((value) => !value)}>
-            <Glass>
-              <Text style={[styles.section, { color: theme.primary }]}>{detailsOpen ? copy.hideDetails : copy.details}</Text>
-              {detailsOpen ? (
-                <View style={styles.metrics}>
-                  <Metric label={copy.humidity} value={weather.current.humidityPct == null ? "–" : `${Math.round(weather.current.humidityPct)} %`} />
-                  <Metric label={copy.pressure} value={weather.current.pressureHpa == null ? "–" : `${Math.round(weather.current.pressureHpa)} hPa`} />
-                  <Metric label={copy.gust} value={ms(weather.current.windGustMs)} />
-                  <Metric label={copy.cloud} value={weather.current.cloudCoverPct == null ? "–" : `${Math.round(weather.current.cloudCoverPct)} %`} />
-                  <Metric label={copy.waveHeight} value={marine?.waveHeightM == null ? "–" : `${marine.waveHeightM.toFixed(1).replace(".", ",")} m`} />
-                  <Metric label={copy.waveDir} value={marine?.waveDirectionDeg == null ? "–" : `${Math.round(marine.waveDirectionDeg)}°`} />
-                  <Metric label={copy.wavePeriod} value={marine?.wavePeriodS == null ? "–" : `${Math.round(marine.wavePeriodS)} s`} />
-                  <Metric label={copy.seaLevel} value={marine?.seaLevelCm == null ? "–" : `${Math.round(marine.seaLevelCm)} cm`} />
-                  <Metric label={copy.waterTemp} value={marine?.waterTemperatureC == null ? "–" : tempPrecise(marine.waterTemperatureC)} />
-                  {marine?.waveOffshore ? <Text style={[styles.note, { color: theme.ink }]}>{copy.waveOffshore}</Text> : null}
-                  {marine && !marine.stationName ? <Text style={[styles.note, { color: theme.muted }]}>{copy.inlandMarine}</Text> : null}
-                </View>
-              ) : null}
-            </Glass>
-          </Pressable>
-
-          <View testID="pollen-card">
-            <Glass>
-              <Text style={[styles.section, { color: theme.primary }]}>{copy.pollen}</Text>
-              {pollen ? <Text style={[styles.note, { color: theme.ink }]}>{pollen.note}</Text> : null}
-              {pollen?.types.map((type) => (
-                <View key={type.id} style={styles.pollenRow}>
-                  <Text style={[styles.pollenName, { color: theme.ink }]}>{type.nameFi}</Text>
-                  <Text style={[styles.pollenLabel, { color: theme.muted }]}>{type.labelFi}</Text>
-                </View>
-              ))}
-            </Glass>
+            <Text style={[styles.attribution, { color: theme.muted }]}>
+              {copy.sources}: {weather.attribution.map((item) => `${item.name} (${item.license})`).join(" · ")}
+            </Text>
           </View>
+        ) : null}
+      </ScrollView>
 
-          <Text style={[styles.attribution, { color: theme.muted }]}>
-            {copy.sources}: {weather.attribution.map((item) => `${item.name} (${item.license})`).join(" · ")}
-          </Text>
+      <Modal visible={searching} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setSearching(false)} transparent={Platform.OS === "web"}>
+        <View style={[styles.sheet, { backgroundColor: theme.gradient[0], paddingTop: Platform.OS === "ios" ? 20 : insets.top + 12 }]}>
+          <View style={styles.rowBetween}>
+            <Text style={[styles.sheetTitle, { color: theme.primary }]}>{copy.search}</Text>
+            <Pressable testID="close-search" accessibilityRole="button" onPress={() => setSearching(false)} hitSlop={10}>
+              <Text style={[styles.link, { color: theme.accent }]}>{copy.close}</Text>
+            </Pressable>
+          </View>
+          <PlaceSearch
+            autoFocus
+            actionLabel={copy.open}
+            onPick={(place) => {
+              setSearching(false);
+              onPick(place);
+            }}
+          />
         </View>
-      ) : null}
-    </ScrollView>
+      </Modal>
+    </View>
+  );
+}
+
+function TableHeader({ title, chevronSpace = false }: { title: string; chevronSpace?: boolean }) {
+  const theme = useTheme();
+  return (
+    <View style={[styles.tableHeader, { borderColor: theme.line }]}>
+      <Text style={[styles.timeCol, styles.tableTitle, { color: theme.primary }]}>{title}</Text>
+      <Text style={[styles.colLabel, { color: theme.muted }]} numberOfLines={1} adjustsFontSizeToFit>
+        {copy.fmi}
+      </Text>
+      <Text style={[styles.colLabel, { color: theme.muted }]} numberOfLines={1} adjustsFontSizeToFit>
+        {copy.met}
+      </Text>
+      {chevronSpace ? <View style={styles.chevron} /> : null}
+    </View>
+  );
+}
+
+function HeroColumn({ label, point, night }: { label: string; point: HourlyPoint | null; night: boolean }) {
+  const theme = useTheme();
+  return (
+    <View style={styles.heroCol}>
+      <Text style={[styles.colLabel, styles.heroLabel, { color: theme.muted }]} numberOfLines={1} adjustsFontSizeToFit>
+        {label}
+      </Text>
+      {point ? (
+        <>
+          <View style={styles.heroMain}>
+            <WeatherIcon symbol={point.symbol} size={58} night={night} />
+            <Text style={[styles.heroTemp, { color: theme.primary }]} numberOfLines={1} adjustsFontSizeToFit>
+              {signedTemp(point.temperatureC)}
+            </Text>
+          </View>
+          <Text style={[styles.heroSymbol, { color: theme.ink }]} numberOfLines={1}>
+            {symbolLabelFi[point.symbol]}
+          </Text>
+          <View style={styles.heroWind}>
+            <WindBadge speedMs={point.windSpeedMs} directionDeg={point.windDirectionDeg} size={38} />
+            <Text style={[styles.heroUnit, { color: theme.muted }]}>m/s</Text>
+          </View>
+          <View style={styles.kvList}>
+            <KeyValue label={copy.feels} value={point.feelsLikeC == null ? "–" : signedTemp(point.feelsLikeC)} />
+            <KeyValue label={copy.rainRisk} value={pct(point.precipitationProbability)} />
+            <KeyValue label={copy.rainAmount} value={mmShort(point.precipitationMm)} />
+            <KeyValue label={copy.uv} value={uvLabel(point.uvIndex)} />
+          </View>
+        </>
+      ) : (
+        <Text style={[styles.unavailable, { color: theme.muted }]}>{copy.notAvailable}</Text>
+      )}
+    </View>
+  );
+}
+
+function KeyValue({ label, value }: { label: string; value: string }) {
+  const theme = useTheme();
+  return (
+    <View style={styles.kv}>
+      <Text style={[styles.kvLabel, { color: theme.muted }]} numberOfLines={1}>
+        {label}
+      </Text>
+      <Text style={[styles.kvValue, { color: theme.ink }]}>{value}</Text>
+    </View>
+  );
+}
+
+function PointCell({ point, night }: { point: HourlyPoint | null; night: boolean }) {
+  const theme = useTheme();
+  if (!point) {
+    return (
+      <View style={styles.cell}>
+        <Text style={[styles.cellMissing, { color: theme.muted }]}>–</Text>
+      </View>
+    );
+  }
+  return (
+    <View style={styles.cell}>
+      <View style={styles.cellMain}>
+        <WeatherIcon symbol={point.symbol} size={30} night={night} />
+        <Text style={[styles.cellTemp, { color: theme.ink }]}>{temp(point.temperatureC)}</Text>
+        <WindBadge speedMs={point.windSpeedMs} directionDeg={point.windDirectionDeg} size={30} />
+      </View>
+      <Text style={[styles.cellSub, { color: point.precipitationMm >= 0.05 ? theme.sky : theme.muted }]}>
+        {pct(point.precipitationProbability)} | {mmShort(point.precipitationMm)}
+      </Text>
+    </View>
+  );
+}
+
+function DayCell({ day }: { day: DailyForecast | null }) {
+  const theme = useTheme();
+  if (!day) {
+    return (
+      <View style={styles.cell}>
+        <Text style={[styles.cellMissing, { color: theme.muted }]}>–</Text>
+      </View>
+    );
+  }
+  return (
+    <View style={styles.cell}>
+      <View style={styles.cellMain}>
+        <WeatherIcon symbol={day.symbol} size={30} />
+        <View style={styles.dayTemps}>
+          <Text style={[styles.cellTemp, { color: theme.ink }]}>{temp(day.tempMaxC)}</Text>
+          <Text style={[styles.dayMin, { color: theme.muted }]}>{temp(day.tempMinC)}</Text>
+        </View>
+        <WindBadge speedMs={day.windSpeedMaxMs} directionDeg={dominantDirection(day)} size={30} />
+      </View>
+      <Text style={[styles.cellSub, { color: day.precipitationMm >= 0.05 ? theme.sky : theme.muted }]}>
+        {pct(dayRainRisk(day))} | {mmShort(day.precipitationMm)}
+      </Text>
+    </View>
+  );
+}
+
+function dominantDirection(day: DailyForecast): number | null {
+  const strongest = day.hours.reduce<HourlyPoint | null>(
+    (best, hour) => (hour.windSpeedMs != null && (best?.windSpeedMs == null || hour.windSpeedMs > best.windSpeedMs) ? hour : best),
+    null,
+  );
+  return strongest?.windDirectionDeg ?? null;
+}
+
+function DayPanel({ row, index, dark }: { row: DayRow; index: number; dark: (time: string) => boolean }) {
+  const theme = useTheme();
+  const slots = threeHourSlots(row);
+  return (
+    <View testID={`day-panel-${index}`} style={[styles.dayPanel, { backgroundColor: theme.night ? "rgba(255,255,255,0.06)" : "rgba(0,53,128,0.05)" }]}>
+      {slots.map((slot) => {
+        const time = slot.fmi?.time ?? slot.met?.time ?? "";
+        return (
+          <View key={slot.hour} style={styles.tableRow}>
+            <Text style={[styles.timeCol, styles.timeText, { color: theme.ink }]}>{`${slot.hour}.00`}</Text>
+            <PointCell point={slot.fmi} night={time ? dark(time) : false} />
+            <PointCell point={slot.met} night={time ? dark(time) : false} />
+            <View style={styles.chevron} />
+          </View>
+        );
+      })}
+    </View>
   );
 }
 
@@ -255,42 +488,59 @@ function Metric({ label, value }: { label: string; value: string }) {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 18, paddingTop: 8, paddingBottom: 28, gap: 14 },
-  wordmark: { flexDirection: "row", alignItems: "center", gap: 8 },
-  sunDot: { width: 10, height: 10, borderRadius: 5 },
-  brand: { letterSpacing: 3, fontSize: 13, fontWeight: "800" },
-  errorCard: { marginTop: 12 },
+  fill: { flex: 1 },
+  content: { paddingHorizontal: 14, paddingTop: 8, gap: 12 },
+  stack: { gap: 12 },
+  header: { flexDirection: "row", alignItems: "flex-start", gap: 10, paddingHorizontal: 4 },
+  headerText: { flex: 1, gap: 2 },
+  place: { fontSize: 32, fontWeight: "800", letterSpacing: -0.6 },
+  subtitle: { fontSize: 16, fontWeight: "600" },
+  sunRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 2 },
+  sunText: { fontSize: 15, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  notice: { fontSize: 16, lineHeight: 22, paddingHorizontal: 4 },
+  status: { fontSize: 18, marginTop: 12, paddingHorizontal: 4 },
   errorBody: { gap: 8 },
   errorTitle: { fontSize: 20, fontWeight: "700" },
   errorHint: { fontSize: 16, lineHeight: 22 },
   retry: { alignSelf: "flex-start", borderRadius: 16, paddingHorizontal: 20, paddingVertical: 12, marginTop: 4 },
   retryText: { fontSize: 17, fontWeight: "700" },
-  heroRow: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
-  place: { fontSize: 34, fontWeight: "700", letterSpacing: -0.6 },
-  notice: { marginTop: 6, fontSize: 16, lineHeight: 22 },
-  favorite: { borderWidth: 1, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 10, maxWidth: 150 },
-  favoriteText: { fontSize: 15, fontWeight: "600", textAlign: "center" },
-  status: { fontSize: 18, marginTop: 12 },
-  now: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 8 },
-  temp: { fontSize: 84, fontWeight: "200", letterSpacing: -2, lineHeight: 92 },
-  summary: { fontSize: 28, fontWeight: "600", marginTop: -4 },
-  summarySub: { fontSize: 17, marginTop: 4 },
-  precip: { fontSize: 20, fontWeight: "600", marginTop: 8 },
-  block: { marginTop: 4 },
+  hero: { paddingHorizontal: 12, paddingVertical: 14 },
+  heroRow: { flexDirection: "row" },
+  heroDivider: { width: StyleSheet.hairlineWidth, marginHorizontal: 10 },
+  heroCol: { flex: 1, gap: 8 },
+  heroLabel: { textAlign: "left" },
+  heroMain: { flexDirection: "row", alignItems: "center", gap: 4 },
+  heroTemp: { flex: 1, fontSize: 46, fontWeight: "800", letterSpacing: -1.5, fontVariant: ["tabular-nums"] },
+  heroWind: { flexDirection: "row", alignItems: "center", gap: 8 },
+  heroSymbol: { fontSize: 15, fontWeight: "700" },
+  heroUnit: { fontSize: 14, fontWeight: "700" },
+  kvList: { gap: 5, marginTop: 2 },
+  kv: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: 6 },
+  kvLabel: { fontSize: 13, fontWeight: "600", flexShrink: 1 },
+  kvValue: { fontSize: 15, fontWeight: "800", fontVariant: ["tabular-nums"] },
+  unavailable: { fontSize: 15, fontWeight: "600", marginTop: 16 },
+  tableCard: { paddingHorizontal: 10, paddingVertical: 6 },
+  tableHeader: { flexDirection: "row", alignItems: "center", paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
+  tableTitle: { fontSize: 17, fontWeight: "800" },
+  colLabel: { flex: 1, fontSize: 11, fontWeight: "800", letterSpacing: 0.6, textAlign: "center" },
+  tableRow: { flexDirection: "row", alignItems: "center", paddingVertical: 8 },
+  timeCol: { width: TIME_COL },
+  timeText: { fontSize: 16, fontWeight: "800", fontVariant: ["tabular-nums"] },
+  cell: { flex: 1, alignItems: "center", gap: 2 },
+  cellMain: { flexDirection: "row", alignItems: "center", gap: 4 },
+  cellTemp: { fontSize: 19, fontWeight: "800", minWidth: 34, textAlign: "center", fontVariant: ["tabular-nums"] },
+  cellSub: { fontSize: 12, fontWeight: "600", fontVariant: ["tabular-nums"] },
+  cellMissing: { fontSize: 18, fontWeight: "700" },
+  dayName: { fontSize: 16, fontWeight: "800" },
+  dayDate: { fontSize: 13, fontWeight: "600" },
+  dayTemps: { alignItems: "center" },
+  dayMin: { fontSize: 14, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  chevron: { width: 18, alignItems: "center" },
+  dayPanel: { borderRadius: 14, marginBottom: 8, paddingVertical: 2 },
+  moreButton: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 12, borderTopWidth: StyleSheet.hairlineWidth },
   rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 },
   section: { fontSize: 18, fontWeight: "700" },
   link: { fontSize: 16, fontWeight: "700" },
-  hourGrid: { flexDirection: "row", flexWrap: "wrap", marginTop: 12 },
-  hour: { width: "12.5%", minWidth: 72, alignItems: "center", gap: 2, paddingVertical: 6 },
-  hourTime: { fontSize: 15 },
-  hourTemp: { fontSize: 18, fontWeight: "700" },
-  hourRain: { fontSize: 14 },
-  dayRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 10 },
-  dayName: { width: 72, fontSize: 17, fontWeight: "600" },
-  dayRain: { flex: 1, fontSize: 15 },
-  dayTemps: { fontSize: 17, fontWeight: "700" },
-  dayPanel: { paddingBottom: 8, gap: 4 },
-  dayHour: { fontSize: 15, lineHeight: 22 },
   metrics: { marginTop: 12, gap: 8 },
   metric: { flexDirection: "row", justifyContent: "space-between", gap: 12 },
   metricLabel: { fontSize: 16 },
@@ -299,5 +549,7 @@ const styles = StyleSheet.create({
   pollenRow: { flexDirection: "row", justifyContent: "space-between", marginTop: 8 },
   pollenName: { fontSize: 17, fontWeight: "600" },
   pollenLabel: { fontSize: 16 },
-  attribution: { fontSize: 13, lineHeight: 18, marginTop: 4 },
+  attribution: { fontSize: 13, lineHeight: 18, marginTop: 4, paddingHorizontal: 4 },
+  sheet: { flex: 1, paddingHorizontal: 18, gap: 16 },
+  sheetTitle: { fontSize: 26, fontWeight: "800" },
 });

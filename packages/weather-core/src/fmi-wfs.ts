@@ -64,8 +64,12 @@ export function parseFmiSimple(xml: string): HourlyPoint[] {
         point.feelsLikeC = value;
         break;
       case "Pop":
+      case "PoP":
       case "ProbabilityOfPrecipitation":
         point.precipitationProbability = value;
+        break;
+      case "UVIndex":
+        point.uvIndex = value;
         break;
       case "WeatherSymbol3":
         point.symbol = symbolFromFmi(value);
