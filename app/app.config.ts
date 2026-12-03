@@ -14,7 +14,7 @@ const config: ExpoConfig = {
   userInterfaceStyle: "automatic",
   ios: {
     supportsTablet: false,
-    buildNumber: "6",
+    buildNumber: "7",
     bundleIdentifier: brand.appId,
     infoPlist: {
       CFBundleDisplayName: brand.name,
@@ -24,7 +24,7 @@ const config: ExpoConfig = {
   },
   android: {
     package: brand.appId,
-    versionCode: 6,
+    versionCode: 7,
     predictiveBackGestureEnabled: false,
     adaptiveIcon: {
       backgroundColor: "#FFFFFF",

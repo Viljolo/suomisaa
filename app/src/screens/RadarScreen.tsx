@@ -1,6 +1,6 @@
 import { BlurView } from "expo-blur";
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { getJson, useFixtures, type RadarResponse } from "../api";
 import { fixtureRadar } from "../fixtures";
 import { copy } from "../copy";
@@ -95,14 +95,24 @@ export function RadarScreen({
       <RadarMap frames={frames} index={index} lat={lat} lon={lon} recenterKey={recenterKey} />
 
       <View pointerEvents="box-none" style={styles.top}>
-        <ScrollView testID="radar-legend" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.legend}>
+        <View
+          testID="radar-legend"
+          accessibilityRole="text"
+          accessibilityLabel={`${copy.legendRainUnit}: ${RAIN_LEGEND.map((item) => item.label).join(", ")}`}
+          style={[styles.legendBar, { backgroundColor: theme.pill, borderColor: theme.pillBorder }]}
+        >
+          <Text style={[styles.legendUnit, { color: theme.ink }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
+            {copy.legendRainUnit}
+          </Text>
           {RAIN_LEGEND.map((item) => (
-            <View key={item.label} style={[styles.legendPill, { backgroundColor: theme.pill, borderColor: theme.pillBorder }]}>
+            <View key={item.label} style={styles.legendItem}>
               <View style={[styles.swatch, { backgroundColor: item.color }]} />
-              <Text style={[styles.legendText, { color: theme.ink }]}>{item.label}</Text>
+              <Text style={[styles.legendText, { color: theme.ink }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
+                {item.label}
+              </Text>
             </View>
           ))}
-        </ScrollView>
+        </View>
         <View pointerEvents="box-none" style={styles.topRight}>
           <PillCluster>
             <PillIconButton testID="radar-locate" label={locating ? copy.locating : copy.locate} busy={locating} onPress={onLocate}>
@@ -182,10 +192,20 @@ export function RadarScreen({
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   top: { position: "absolute", top: 8, left: 0, right: 0, gap: 10 },
-  legend: { paddingHorizontal: 12, gap: 6 },
-  legendPill: { flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 999, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 10, paddingVertical: 6 },
-  swatch: { width: 12, height: 12, borderRadius: 6 },
-  legendText: { fontSize: 13, fontWeight: "700" },
+  legendBar: {
+    marginHorizontal: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    borderRadius: 999,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    gap: 5,
+  },
+  legendUnit: { fontSize: 11.5, fontWeight: "800", flexShrink: 0, marginRight: 1 },
+  legendItem: { flexDirection: "row", alignItems: "center", gap: 3, flexShrink: 1, minWidth: 0 },
+  swatch: { width: 8, height: 8, borderRadius: 4, flexShrink: 0 },
+  legendText: { fontSize: 11.5, fontWeight: "700", flexShrink: 1 },
   topRight: { alignItems: "flex-end", paddingHorizontal: 12 },
   toast: { alignSelf: "center", borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 16, paddingVertical: 10 },
   toastText: { fontSize: 15, fontWeight: "700", textAlign: "center" },

@@ -14,12 +14,12 @@ import { createLocalService, localGetJson } from "./localApi";
 const NOW = new Date("2026-12-02T12:30:00Z");
 
 describe("version 1.0.4 and location permission", () => {
-  it("ships 1.0.4 build 6 (iPhone only) with a clear Finnish location reason", () => {
+  it("ships 1.0.4 build 7 (iPhone only) with a clear Finnish location reason", () => {
     expect(config.version).toBe("1.0.4");
     expect(brand.version).toBe("1.0.4");
-    expect(config.ios?.buildNumber).toBe("6");
+    expect(config.ios?.buildNumber).toBe("7");
     expect(config.ios?.supportsTablet).toBe(false);
-    expect(config.android?.versionCode).toBe(6);
+    expect(config.android?.versionCode).toBe(7);
     const reason = config.ios?.infoPlist?.NSLocationWhenInUseUsageDescription as string;
     expect(reason).toBe(`${brand.name} käyttää sijaintiasi näyttääkseen lähimmän paikkakunnan sääennusteen ja varoitukset.`);
     const plugin = (config.plugins ?? []).find((entry) => Array.isArray(entry) && entry[0] === "expo-location");
@@ -144,8 +144,13 @@ describe("rain radar overlay (1.0.3)", () => {
     expect(radar.frames.every((frame) => frame.tileUrl?.includes("{bbox-epsg-3857}"))).toBe(true);
   });
 
-  it("matches the legend pills to the tile colours", () => {
+  it("matches the compact mm/h legend to the tile colours", () => {
     expect(RAIN_CLASSES.map((item) => item.color)).toEqual(["#9FD4F7", "#2FB36A", "#F5D02E", "#F28A1E", "#E5303A"]);
+    expect(copy.legendRainUnit).toBe("mm/h");
+    expect(copy.legendRain).toEqual(["<0,1", "0,1–1", "1–10", "10–25", ">25"]);
     expect(copy.legendRain).toHaveLength(RAIN_CLASSES.length);
+    // Compact labels plus the unit must fit one 375 pt iPhone row without a horizontal scroll.
+    expect([copy.legendRainUnit, ...copy.legendRain].join(" ").length).toBeLessThan(36);
+    expect(copy.legendRain.every((label) => !label.includes("mm"))).toBe(true);
   });
 });
