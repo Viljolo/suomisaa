@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, useEffect } from "react";
+import { useCallback, useMemo, useRef, useState, useEffect } from "react";
 import { Alert, Animated, Linking, PanResponder, Platform, StyleSheet, useColorScheme, View, type HostInstance } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
@@ -14,6 +14,8 @@ import { FavoritesScreen } from "../screens/FavoritesScreen";
 import { RadarScreen } from "../screens/RadarScreen";
 import { WarningsScreen } from "../screens/WarningsScreen";
 import { WeatherScreen } from "../screens/WeatherScreen";
+import { useWatchSync } from "../useWatchSync";
+import type { WeatherResponse } from "../api";
 import { skyTheme } from "../theme";
 import type { WeatherSymbol } from "../../../packages/weather-core/src/types";
 import { ThemeProvider } from "../theme-context";
@@ -52,7 +54,30 @@ export default function Home() {
   const [symbol, setSymbol] = useState<WeatherSymbol>("cloudy");
   const [locating, setLocating] = useState(false);
   const [recenterKey, setRecenterKey] = useState(0);
+  const [weather, setWeather] = useState<WeatherResponse | null>(null);
   const locatingRef = useRef(false);
+
+  // Apple Watch: favorites, GPS place and the current forecast go to the watch (no login, no server).
+  const forecastMatchesPlace =
+    !!weather && Math.abs(weather.location.lat - place.lat) < 0.01 && Math.abs(weather.location.lon - place.lon) < 0.01;
+  const watchForecast = useMemo(
+    () =>
+      weather && forecastMatchesPlace
+        ? {
+            place: { name: place.name, lat: place.lat, lon: place.lon, kind: place.kind },
+            source: weather.attribution[0]?.name ?? "Ilmatieteen laitos",
+            issuedAt: weather.issuedAt,
+            current: weather.current,
+            hours: weather.hours,
+          }
+        : null,
+    [weather, forecastMatchesPlace, place.name, place.lat, place.lon, place.kind],
+  );
+  const watchHere = useMemo(
+    () => (place.kind === "here" ? { name: place.name, lat: place.lat, lon: place.lon } : null),
+    [place.kind, place.name, place.lat, place.lon],
+  );
+  useWatchSync({ favorites, here: watchHere, forecast: watchForecast });
 
   const goRef = useRef<(next: number, animated?: boolean) => void>(() => undefined);
   goRef.current = (next: number, animated = true) => {
@@ -212,6 +237,7 @@ export default function Home() {
                   locating={locating}
                   onToggleFavorite={dispatch}
                   onSymbol={setSymbol}
+                  onWeather={setWeather}
                   onLocate={onLocate}
                   onPick={(next: Place) => pick(next)}
                 />

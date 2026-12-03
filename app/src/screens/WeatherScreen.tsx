@@ -40,6 +40,7 @@ export function WeatherScreen({
   locating,
   onToggleFavorite,
   onSymbol,
+  onWeather,
   onLocate,
   onPick,
 }: {
@@ -52,6 +53,8 @@ export function WeatherScreen({
   locating: boolean;
   onToggleFavorite: (action: FavoritesAction) => void;
   onSymbol: (symbol: WeatherSymbol) => void;
+  /** Latest forecast, lifted up for the Apple Watch sync. */
+  onWeather?: (weather: WeatherResponse) => void;
   onLocate: () => void;
   onPick: (place: Place) => void;
 }) {
@@ -115,6 +118,10 @@ export function WeatherScreen({
   useEffect(() => {
     if (weather) onSymbol(weather.current.symbol);
   }, [weather, onSymbol]);
+
+  useEffect(() => {
+    if (weather && onWeather) onWeather(weather);
+  }, [weather, onWeather]);
 
   const saved = favorites.items.some((item) => item.id === favoriteId(lat, lon));
   const series = useMemo(() => (weather ? compareSeries(weather) : null), [weather]);
