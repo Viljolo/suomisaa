@@ -13,17 +13,16 @@ import { createLocalService, localGetJson } from "./localApi";
 
 const NOW = new Date("2026-12-02T12:30:00Z");
 
-describe("version 1.0.4 and location permission", () => {
-  it("ships 1.0.4 build 5 with a clear Finnish location reason", () => {
-    expect(config.version).toBe("1.0.4");
-    expect(brand.version).toBe("1.0.4");
-    expect(config.ios?.buildNumber).toBe("5");
-    expect(config.android?.versionCode).toBe(5);
+describe("version 1.0.3 and location permission", () => {
+  it("ships 1.0.3 build 4 with a clear Finnish location reason", () => {
+    expect(config.version).toBe("1.0.3");
+    expect(brand.version).toBe("1.0.3");
+    expect(config.ios?.buildNumber).toBe("4");
+    expect(config.android?.versionCode).toBe(4);
     const reason = config.ios?.infoPlist?.NSLocationWhenInUseUsageDescription as string;
     expect(reason).toBe(`${brand.name} käyttää sijaintiasi näyttääkseen lähimmän paikkakunnan sääennusteen ja varoitukset.`);
     const plugin = (config.plugins ?? []).find((entry) => Array.isArray(entry) && entry[0] === "expo-location");
     expect(plugin).toBeTruthy();
-    expect(config.plugins).toContain("./plugins/withSuomisaaWatch");
   });
 
   it("names a Helsinki neighbourhood with its city", () => {
