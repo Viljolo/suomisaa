@@ -1,0 +1,33 @@
+{
+  "name": "suomisaa",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Suomisää — cookieless Finnish weather app and lightweight forecast backend.",
+  "workspaces": [
+    "packages/*",
+    "backend",
+    "app"
+  ],
+  "scripts": {
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "eslint .",
+    "test": "npm run test --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present",
+    "maestro:check": "node scripts/validate-maestro.mjs",
+    "dev:backend": "npm run dev -w @suomisaa/backend",
+    "dev:app": "EXPO_PUBLIC_API_BASE=http://127.0.0.1:8787 npm run web -w @suomisaa/app",
+    "smoke": "npm run smoke -w @suomisaa/backend",
+    "smoke:live": "npm run smoke:live -w @suomisaa/backend"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.1",
+    "eslint": "^9.39.1",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.48.0",
+    "yaml": "^2.8.1"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

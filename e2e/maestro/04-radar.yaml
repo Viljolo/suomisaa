@@ -1,0 +1,24 @@
+appId: com.leaplaboratory.suomisaa
+---
+- launchApp
+- tapOn:
+    id: tab-radar
+- extendedWaitUntil:
+    visible:
+      id: radar-slider
+    timeout: 25000
+- assertVisible:
+    id: screen-radar
+- assertVisible:
+    id: radar-legend
+- swipe:
+    from:
+      id: radar-slider
+    direction: RIGHT
+    duration: 400
+- tapOn:
+    id: radar-play
+- assertVisible: "Tauko"
+- tapOn:
+    id: radar-play
+- assertVisible: "Toista"

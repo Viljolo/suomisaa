@@ -1,0 +1,26 @@
+appId: com.leaplaboratory.suomisaa
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: weather-ready
+    timeout: 25000
+- swipe:
+    direction: LEFT
+    duration: 400
+- assertVisible:
+    id: screen-radar
+- swipe:
+    direction: LEFT
+    duration: 400
+- assertVisible:
+    id: screen-warnings
+- swipe:
+    direction: LEFT
+    duration: 400
+- assertVisible:
+    id: screen-favorites
+- tapOn:
+    id: tab-weather
+- assertVisible:
+    id: screen-weather

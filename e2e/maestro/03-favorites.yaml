@@ -1,0 +1,26 @@
+appId: com.leaplaboratory.suomisaa
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: screen-favorites
+    timeout: 25000
+    optional: true
+- tapOn:
+    id: tab-favorites
+- assertVisible:
+    id: screen-favorites
+- tapOn:
+    id: favorites-save-current
+- tapOn:
+    id: favorites-search
+- inputText: "Tampere"
+- assertVisible: "Tampere"
+- tapOn:
+    id: place-result-0
+- assertVisible:
+    id: screen-weather
+- tapOn:
+    id: tab-favorites
+- assertVisible: "Poista"
+- tapOn: "Poista"

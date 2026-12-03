@@ -1,0 +1,117 @@
+import type { MarineResponse, RadarResponse, WarningsResponse, WeatherResponse } from "./api";
+import type { PollenResponse } from "./api";
+import type { HourlyPoint } from "../../packages/weather-core/src/types";
+import { aggregateDays } from "../../packages/weather-core/src/forecast";
+import { FMI_ATTRIBUTION } from "../../packages/weather-core/src/types";
+
+function hour(index: number, symbol: HourlyPoint["symbol"], temperature: number, precipitation: number): HourlyPoint {
+  const time = new Date(Date.parse("2026-12-02T12:00:00Z") + index * 3600_000).toISOString();
+  return {
+    time,
+    temperatureC: temperature,
+    symbol,
+    precipitationMm: precipitation,
+    precipitationProbability: precipitation > 0 ? 60 : 10,
+    windSpeedMs: 6 + (index % 3),
+    windGustMs: 11,
+    windDirectionDeg: 220,
+    humidityPct: 88,
+    pressureHpa: 1016,
+    cloudCoverPct: 80,
+    feelsLikeC: temperature - 2,
+  };
+}
+
+const hours = [
+  hour(0, "cloudy", 7, 0),
+  hour(1, "rain", 6, 0.4),
+  hour(2, "rain", 6, 0.8),
+  hour(3, "sleet", 4, 0.3),
+  hour(4, "snow", 2, 0.6),
+  hour(5, "cloudy", 2, 0),
+  hour(6, "partly", 1, 0),
+  hour(7, "clear", 0, 0),
+  ...Array.from({ length: 16 }, (_, index) => hour(8 + index, index % 4 === 0 ? "snow" : "cloudy", 1 - (index % 5), index % 5 === 0 ? 0.2 : 0)),
+];
+
+export const fixtureWeather: WeatherResponse = {
+  location: { lat: 60.1699, lon: 24.9384, name: "Helsinki" },
+  model: "fmi-edited",
+  issuedAt: "2026-12-02T12:30:00Z",
+  current: hours[0],
+  hours,
+  days: aggregateDays(hours, new Date("2026-12-02T12:30:00Z"), 9),
+  attribution: [FMI_ATTRIBUTION],
+};
+
+export const fixtureWarnings: WarningsResponse = {
+  issuedAt: "2026-12-02T12:30:00Z",
+  warnings: [
+    {
+      id: "fixture-wind",
+      event: "Tuulivaroitus merelle",
+      severity: "minor",
+      badge: "Keltainen",
+      color: "yellow",
+      scope: "marine",
+      areas: ["Suomenlahden länsiosa"],
+      onset: "2026-12-02T11:25:00+02:00",
+      expires: "2026-12-03T07:00:00+02:00",
+      description: "Kovan tuulen varoitus: Lounaistuulta 14 m/s.",
+      instruction: "Huomioi tuuli vesillä.",
+    },
+  ],
+};
+
+export const fixtureMarine: MarineResponse = {
+  waveHeightM: 1.6,
+  waveDirectionDeg: 253,
+  wavePeriodS: 6,
+  seaLevelCm: 28,
+  waterTemperatureC: 4.7,
+  stationName: "Helsinki Kaivopuisto",
+};
+
+export const fixturePollen: PollenResponse = {
+  season: "off-season",
+  updatedAt: null,
+  source: "none",
+  note: "Siitepölykausi ei ole käynnissä. Seuraava kausi alkaa tavallisesti keväällä lepästä ja koivusta.",
+  types: [
+    { id: "alder", nameFi: "Leppä", level: null, grains: null, labelFi: "Ei kautta" },
+    { id: "birch", nameFi: "Koivu", level: null, grains: null, labelFi: "Ei kautta" },
+    { id: "grass", nameFi: "Heinät", level: null, grains: null, labelFi: "Ei kautta" },
+    { id: "mugwort", nameFi: "Pujo", level: null, grains: null, labelFi: "Ei kautta" },
+  ],
+};
+
+export const fixtureRadar: RadarResponse = {
+  geoBounds: { west: 19, south: 59.4, east: 31.8, north: 70.1 },
+  frames: [
+    { id: "observed-1", time: "2026-12-02T12:00:00Z", kind: "observed", imagePath: "" },
+    { id: "forecast-1", time: "2026-12-02T13:00:00Z", kind: "forecast", imagePath: "" },
+  ],
+  windGrid: {
+    points: [
+      {
+        lat: 60.17,
+        lon: 24.94,
+        speedMs: 7.8,
+        directionDeg: 220,
+        temperatureC: 6,
+        rotationDeg: 40,
+        size: 26,
+        color: "#3cba8b",
+        label: "7,8 m/s",
+      },
+    ],
+  },
+  legend: {
+    temperature: [
+      { celsius: -10, color: "#4c8dff" },
+      { celsius: 0, color: "#3ec6d6" },
+      { celsius: 10, color: "#e6d35a" },
+    ],
+    note: "Nuolen suunta on tuulen kulkusuunta, koko tuulen nopeus ja väri lämpötila.",
+  },
+};

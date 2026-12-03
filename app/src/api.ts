@@ -1,0 +1,94 @@
+import { Platform } from "react-native";
+import { brand } from "../../packages/weather-core/src/brand";
+import type { DailyForecast, HourlyPoint, PollenReading } from "../../packages/weather-core/src/types";
+
+const configured = process.env.EXPO_PUBLIC_API_BASE;
+export const API_BASE = (configured ?? (Platform.OS === "web" ? "" : "http://127.0.0.1:8787")).replace(/\/$/, "");
+export const useFixtures = process.env.EXPO_PUBLIC_USE_FIXTURES === "1";
+
+export function absoluteUrl(path: string): string {
+  if (path.startsWith("http")) return path;
+  return `${API_BASE}${path}`;
+}
+
+export async function getJson<T>(path: string): Promise<T> {
+  const response = await fetch(`${API_BASE}${path}`);
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return (await response.json()) as T;
+}
+
+export interface WeatherResponse {
+  location: { lat: number; lon: number; name: string | null };
+  model: string;
+  issuedAt: string;
+  current: HourlyPoint;
+  hours: HourlyPoint[];
+  days: DailyForecast[];
+  attribution: Array<{ name: string; license: string; url: string }>;
+}
+
+export interface WarningView {
+  id: string;
+  event: string;
+  severity: "minor" | "moderate" | "severe" | "extreme";
+  badge: string;
+  color: string;
+  scope: "land" | "marine";
+  areas: string[];
+  onset: string;
+  expires: string;
+  description: string;
+  instruction: string | null;
+}
+
+export interface WarningsResponse {
+  warnings: WarningView[];
+  issuedAt: string;
+}
+
+export interface MarineResponse {
+  waveHeightM: number | null;
+  waveDirectionDeg: number | null;
+  wavePeriodS: number | null;
+  seaLevelCm: number | null;
+  waterTemperatureC: number | null;
+  stationName: string | null;
+  waveOffshore?: boolean;
+}
+
+export interface RadarFrame {
+  id: string;
+  time: string;
+  kind: "observed" | "nowcast" | "forecast";
+  imagePath: string;
+}
+
+export interface WindPoint {
+  lat: number;
+  lon: number;
+  speedMs: number;
+  directionDeg: number;
+  temperatureC: number;
+  rotationDeg: number;
+  size: number;
+  color: string;
+  label: string;
+}
+
+export interface RadarResponse {
+  geoBounds: { west: number; south: number; east: number; north: number };
+  frames: RadarFrame[];
+  windGrid: { points: WindPoint[] };
+  legend: { temperature: Array<{ celsius: number; color: string }>; note: string };
+}
+
+export type PollenResponse = PollenReading;
+
+export const severityColor: Record<WarningView["severity"], string> = {
+  minor: "#e2b203",
+  moderate: "#e2b203",
+  severe: "#e36a12",
+  extreme: "#c62828",
+};
+
+export const fixturePlace = brand.defaultLocation;

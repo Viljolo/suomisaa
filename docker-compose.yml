@@ -1,0 +1,9 @@
+services:
+  suomisaa:
+    build: .
+    ports:
+      - "127.0.0.1:8787:8787"
+    environment:
+      PORT: "8787"
+      WEB_ROOT: /repo/app/dist
+    restart: unless-stopped

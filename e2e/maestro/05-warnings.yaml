@@ -1,0 +1,25 @@
+appId: com.leaplaboratory.suomisaa
+---
+- launchApp
+- tapOn:
+    id: tab-warnings
+- extendedWaitUntil:
+    visible:
+      id: warnings-ready
+    timeout: 25000
+- assertVisible:
+    id: screen-warnings
+- runFlow:
+    when:
+      visible: "Ei voimassa olevia varoituksia"
+    commands:
+      - assertVisible: "Ei voimassa olevia varoituksia"
+- runFlow:
+    when:
+      visible:
+        id: warning-card-0
+    commands:
+      - tapOn:
+          id: warning-card-0
+      - assertVisible:
+          id: warning-body-0

@@ -1,0 +1,24 @@
+appId: com.leaplaboratory.suomisaa
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: weather-ready
+    timeout: 25000
+- assertVisible:
+    id: screen-weather
+- assertVisible: "Seuraavat 8 tuntia"
+- tapOn:
+    id: expand-hours
+- assertVisible: "Näytä 8 tuntia"
+- tapOn:
+    id: day-row-0
+- assertVisible:
+    id: day-panel-0
+- tapOn:
+    id: details-toggle
+- assertVisible: "Aallonkorkeus"
+- assertVisible:
+    id: pollen-card
+- tapOn:
+    id: favorite-toggle

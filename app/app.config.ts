@@ -1,0 +1,44 @@
+import type { ExpoConfig } from "expo/config";
+import brand from "../brand.config.json";
+
+const locationCopy = `${brand.name} näyttää sään sijaintisi mukaan. Jos et anna lupaa, näytetään ${brand.defaultLocation.name}.`;
+
+const config: ExpoConfig = {
+  // ASCII project name: EAS cannot resolve the Xcode target for non-ASCII names (ää).
+  name: brand.slug.charAt(0).toUpperCase() + brand.slug.slice(1),
+  slug: brand.slug,
+  scheme: brand.scheme,
+  version: brand.version,
+  orientation: "portrait",
+  icon: "./assets/icon.png",
+  userInterfaceStyle: "automatic",
+  ios: {
+    supportsTablet: true,
+    buildNumber: "1",
+    bundleIdentifier: brand.appId,
+    infoPlist: {
+      CFBundleDisplayName: brand.name,
+      ITSAppUsesNonExemptEncryption: false,
+      NSLocationWhenInUseUsageDescription: locationCopy,
+    },
+  },
+  android: {
+    package: brand.appId,
+    predictiveBackGestureEnabled: false,
+    adaptiveIcon: {
+      backgroundColor: "#D7ECFF",
+      foregroundImage: "./assets/android-icon-foreground.png",
+      backgroundImage: "./assets/android-icon-background.png",
+      monochromeImage: "./assets/android-icon-monochrome.png",
+    },
+    permissions: ["ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION"],
+  },
+  web: {
+    favicon: "./assets/favicon.png",
+  },
+  owner: "viljolos-team",
+  extra: { eas: { projectId: "d3be9344-1ca8-4764-91ff-20b4fd2a4f1c" } },
+  plugins: ["expo-router", "@maplibre/maplibre-react-native", ["expo-location", { locationWhenInUsePermission: locationCopy }]],
+};
+
+export default config;

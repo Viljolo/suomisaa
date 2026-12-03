@@ -1,0 +1,27 @@
+{
+  "name": "@suomisaa/backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "start": "node dist/server.cjs",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "build": "esbuild src/index.ts --bundle --platform=node --target=node22 --outfile=dist/server.cjs --format=cjs",
+    "smoke": "tsx scripts/smoke.ts",
+    "smoke:live": "tsx scripts/smoke-live.ts"
+  },
+  "dependencies": {
+    "fast-xml-parser": "^5.3.3",
+    "pngjs": "^7.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.0",
+    "@types/pngjs": "^6.0.5",
+    "esbuild": "^0.25.12",
+    "tsx": "^4.21.0",
+    "typescript": "~6.0.3",
+    "vitest": "^3.2.4"
+  }
+}
