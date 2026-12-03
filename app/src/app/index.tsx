@@ -10,6 +10,9 @@ import type { Place } from "../../../packages/weather-core/src/places";
 import { locate, type LocateResult } from "../location";
 import { copy } from "../copy";
 import { TabBar } from "../components/TabBar";
+import { TAB_BAR_HEIGHT, useTabBarBottom } from "../layout";
+import * as StoreReview from "expo-store-review";
+import { maybeRequestReview, registerAppOpen } from "../review";
 import { FavoritesScreen } from "../screens/FavoritesScreen";
 import { RadarScreen } from "../screens/RadarScreen";
 import { WarningsScreen } from "../screens/WarningsScreen";
@@ -28,6 +31,10 @@ interface PlaceFix {
 }
 
 const PAGE_COUNT = 4;
+const SWIPE_DISTANCE = 56;
+/** Width of the invisible edge-swipe strips on the radar page (pt). */
+export const RADAR_EDGE = 30;
+const RADAR_PAGE = 1;
 const nativeDriver = Platform.OS !== "web";
 
 export default function Home() {
@@ -64,12 +71,24 @@ export default function Home() {
     else translate.setValue(to);
   };
 
+  const movePager = (dx: number) => {
+    const base = -indexRef.current * widthRef.current;
+    const next = Math.max(-(PAGE_COUNT - 1) * widthRef.current, Math.min(0, base + dx));
+    translate.setValue(next);
+  };
+  const releasePager = (dx: number) => {
+    let next = indexRef.current;
+    if (dx <= -SWIPE_DISTANCE) next += 1;
+    else if (dx >= SWIPE_DISTANCE) next -= 1;
+    goRef.current(next);
+  };
+
   const pan = useRef(
     PanResponder.create({
       onMoveShouldSetPanResponderCapture: (event, gesture) => {
         const horizontal = Math.abs(gesture.dx) > 18 && Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.3;
         if (!horizontal) return false;
-        // On the radar page horizontal drags pan the map; the tab bar switches pages there.
+        // On the radar page horizontal drags pan the map; the edge zones (RADAR_EDGE) and tab bar switch pages there.
         if (Platform.OS !== "web" && indexRef.current === 1) return false;
         // DOM lookups only exist on web; native has no `Element`, so guard to avoid a crash on swipe.
         const target: unknown = event.nativeEvent.target;
@@ -78,23 +97,43 @@ export default function Home() {
         if (element?.closest("[data-testid='radar-map'], [data-testid='radar-slider'], .maplibregl-map, .maplibregl-canvas")) return false;
         return true;
       },
-      onPanResponderMove: (_, gesture) => {
-        const base = -indexRef.current * widthRef.current;
-        const next = Math.max(-(PAGE_COUNT - 1) * widthRef.current, Math.min(0, base + gesture.dx));
-        translate.setValue(next);
-      },
-      onPanResponderRelease: (_, gesture) => {
-        let next = indexRef.current;
-        if (gesture.dx <= -56) next += 1;
-        else if (gesture.dx >= 56) next -= 1;
-        goRef.current(next);
-      },
+      onPanResponderMove: (_, gesture) => movePager(gesture.dx),
+      onPanResponderRelease: (_, gesture) => releasePager(gesture.dx),
+      onPanResponderTerminate: () => goRef.current(indexRef.current),
+    }),
+  ).current;
+
+  /**
+   * Radar page: thin invisible strips on the left and right screen edges own the touch, so a swipe
+   * that starts at the edge changes tab while drags elsewhere still pan and zoom the map.
+   */
+  const edgePan = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderMove: (_, gesture) => movePager(gesture.dx),
+      onPanResponderRelease: (_, gesture) => releasePager(gesture.dx),
       onPanResponderTerminate: () => goRef.current(indexRef.current),
     }),
   ).current;
 
   useEffect(() => {
     loadFavorites(AsyncStorage).then(setFavorites).catch(() => undefined);
+  }, []);
+
+  // Polite App Store review prompt: count this launch, and ask (rarely) only after weather loaded cleanly.
+  const reviewChecked = useRef(false);
+  useEffect(() => {
+    registerAppOpen(AsyncStorage).catch(() => undefined);
+  }, []);
+  const onWeatherLoaded = useCallback(() => {
+    if (reviewChecked.current || Platform.OS === "web") return;
+    reviewChecked.current = true;
+    // Give the person a moment with the forecast before any system dialog.
+    setTimeout(() => {
+      maybeRequestReview(AsyncStorage, StoreReview).catch(() => undefined);
+    }, 4000);
   }, []);
 
   /**
@@ -184,9 +223,12 @@ export default function Home() {
     });
   }
 
+  const tabBottom = useTabBarBottom();
   const scheme = useColorScheme();
   // Light and dark follow the system setting.
   const theme = skyTheme(symbol, scheme === "dark");
+  // Above the radar play/time controls (they sit TAB_BAR_HEIGHT + 10 above the tab bar, ~76 pt tall).
+  const edgeBottom = tabBottom + TAB_BAR_HEIGHT + 96;
   const pageStyle = { width: page.width, height: page.height, overflow: "hidden" as const };
 
   return (
@@ -212,6 +254,7 @@ export default function Home() {
                   locating={locating}
                   onToggleFavorite={dispatch}
                   onSymbol={setSymbol}
+                  onLoaded={onWeatherLoaded}
                   onLocate={onLocate}
                   onPick={(next: Place) => pick(next)}
                 />
@@ -241,6 +284,24 @@ export default function Home() {
                 />
               </View>
             </Animated.View>
+            {index === RADAR_PAGE ? (
+              <>
+                <View
+                  testID="radar-edge-left"
+                  accessibilityElementsHidden
+                  importantForAccessibility="no-hide-descendants"
+                  style={[styles.edge, { left: 0, bottom: edgeBottom }]}
+                  {...edgePan.panHandlers}
+                />
+                <View
+                  testID="radar-edge-right"
+                  accessibilityElementsHidden
+                  importantForAccessibility="no-hide-descendants"
+                  style={[styles.edge, { right: 0, bottom: edgeBottom }]}
+                  {...edgePan.panHandlers}
+                />
+              </>
+            ) : null}
           </View>
           <TabBar index={index} onPress={go} />
         </SafeAreaView>
@@ -252,4 +313,6 @@ export default function Home() {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   clip: { flex: 1, overflow: "hidden" },
+  // Starts below the radar legend and locate button; ends above the play/time controls.
+  edge: { position: "absolute", top: 112, width: RADAR_EDGE, backgroundColor: "transparent" },
 });

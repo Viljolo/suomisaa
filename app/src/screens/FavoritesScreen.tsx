@@ -1,3 +1,4 @@
+import { AboutCard } from "../components/AboutCard";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { favoriteId, type Favorite, type FavoritesAction, type FavoritesState } from "../../../packages/weather-core/src/favorites";
@@ -120,6 +121,7 @@ export function FavoritesScreen({
             />
           ))
         )}
+        <AboutCard />
       </View>
     </ScrollView>
   );

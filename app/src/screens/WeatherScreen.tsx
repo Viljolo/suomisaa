@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { AboutCard } from "../components/AboutCard";
 import { LayoutAnimation, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, UIManager, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { favoriteId } from "../../../packages/weather-core/src/favorites";
@@ -40,6 +41,7 @@ export function WeatherScreen({
   locating,
   onToggleFavorite,
   onSymbol,
+  onLoaded,
   onLocate,
   onPick,
 }: {
@@ -52,6 +54,8 @@ export function WeatherScreen({
   locating: boolean;
   onToggleFavorite: (action: FavoritesAction) => void;
   onSymbol: (symbol: WeatherSymbol) => void;
+  /** Called after the forecast loaded without errors (used for the polite review prompt). */
+  onLoaded?: () => void;
   onLocate: () => void;
   onPick: (place: Place) => void;
 }) {
@@ -69,6 +73,8 @@ export function WeatherScreen({
   const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
   const [now, setNow] = useState(() => new Date());
+  const onLoadedRef = useRef(onLoaded);
+  onLoadedRef.current = onLoaded;
 
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 60_000);
@@ -99,6 +105,7 @@ export function WeatherScreen({
           setWeather(nextWeather);
           setMarine(nextMarine);
           setPollen(nextPollen);
+          onLoadedRef.current?.();
         }
       } catch {
         if (!cancelled) setError(true);
@@ -310,6 +317,8 @@ export function WeatherScreen({
             <Text style={[styles.attribution, { color: theme.muted }]}>
               {copy.sources}: {weather.attribution.map((item) => `${item.name} (${item.license})`).join(" · ")}
             </Text>
+
+            <AboutCard />
           </View>
         ) : null}
       </ScrollView>

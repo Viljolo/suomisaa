@@ -1,3 +1,5 @@
+import brand from "../../brand.config.json";
+
 export const copy = {
   tabs: {
     weather: "Sää",
@@ -90,5 +92,16 @@ export const copy = {
   add: "Lisää",
   remove: "Poista",
   open: "Avaa",
+  aboutTitle: "Tietoja ja palaute",
+  feedbackRow: "Lähetä palautetta",
+  feedbackTitle: "Lähetä palautetta",
+  feedbackIntro: "Kiitos, että autat tekemään sovelluksesta paremman! Palaute menee suoraan kehittäjälle sähköpostilla.",
+  feedbackEmail: "Kirjoita sähköposti",
+  feedbackCopy: "Kopioi osoite",
+  feedbackNoMailTitle: "Sähköpostisovellusta ei löytynyt",
+  feedbackNoMail: (email: string) => `Lähetä palaute osoitteeseen ${email}. Voit kopioida osoitteen leikepöydälle.`,
+  feedbackCopiedTitle: "Osoite kopioitu",
+  feedbackCopied: (email: string) => `${email} on nyt leikepöydällä.`,
+  rateRow: `Arvostele ${brand.name} App Storessa`,
   inlandMarine: "Ei rannikkohavaintoa aivan lähellä. Aaltoennuste on mallin arvio.",
 } as const;
