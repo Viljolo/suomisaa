@@ -39,7 +39,7 @@ export function FavoritesScreen({
 
   return (
     <ScrollView testID="screen-favorites" contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-      <Text style={[styles.title, { color: theme.ink }]}>{copy.tabs.favorites}</Text>
+      <Text style={[styles.title, { color: theme.primary }]}>{copy.tabs.favorites}</Text>
       <Pressable
         testID="favorites-save-current"
         accessibilityRole="button"

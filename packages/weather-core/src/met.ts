@@ -2,6 +2,7 @@ import { symbolFromMet } from "./symbols";
 import type { HourlyPoint } from "./types";
 import { brand } from "./brand";
 import { roundCoord } from "./geo";
+import { buildUrl } from "./url";
 
 interface MetDetails {
   air_temperature?: number;
@@ -36,10 +37,10 @@ export interface MetDocument {
 export const MET_MIN_CACHE_MS = 30 * 60 * 1000;
 
 export function metForecastUrl(lat: number, lon: number): string {
-  const url = new URL("https://api.met.no/weatherapi/locationforecast/2.0/compact");
-  url.searchParams.set("lat", roundCoord(lat).toFixed(4));
-  url.searchParams.set("lon", roundCoord(lon).toFixed(4));
-  return url.toString();
+  return buildUrl("https://api.met.no/weatherapi/locationforecast/2.0/compact", {
+    lat: roundCoord(lat).toFixed(4),
+    lon: roundCoord(lon).toFixed(4),
+  });
 }
 
 export function metHeaders(): Record<string, string> {

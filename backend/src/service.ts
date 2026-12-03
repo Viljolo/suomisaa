@@ -3,6 +3,7 @@ import { parseCapWarnings, selectWarnings, toWarningView } from "../../packages/
 import { digitransitUrl, parseDigitransit } from "../../packages/weather-core/src/digitransit";
 import { aggregateDays, mergeHours, sliceHours } from "../../packages/weather-core/src/forecast";
 import { fillOffshoreWaves, isOwsException, parseFmiSimple, parseMarine } from "../../packages/weather-core/src/fmi-wfs";
+import { buildUrl } from "../../packages/weather-core/src/url";
 import { haversineKm, roundCoord } from "../../packages/weather-core/src/geo";
 import { MET_MIN_CACHE_MS, metForecastUrl, metHeaders, parseMetNorway } from "../../packages/weather-core/src/met";
 import { nearestPlace, searchPlaces } from "../../packages/weather-core/src/places";
@@ -55,7 +56,7 @@ export interface ServiceDeps {
   now?: () => Date;
   clock?: () => number;
   nowcast?: NowcastModel;
-  env?: NodeJS.ProcessEnv;
+  env?: Record<string, string | undefined>;
   windSamples?: () => Promise<WindSample[]>;
   precipTimeline?: () => Promise<PrecipTimeline[]>;
   bulletin?: () => Promise<PollenBulletin | null>;
@@ -72,13 +73,13 @@ const EDITED_PARAMS = "Temperature,WindSpeedMS,WindDirection,WindGust,Precipitat
 const MEPS_PARAMS = "Temperature,WindSpeedMS,WindDirection,WindGust,PrecipitationAmount,Humidity,Pressure,TotalCloudCover";
 
 function fmiUrl(storedQuery: string, params: Record<string, string>): string {
-  const url = new URL("https://opendata.fmi.fi/wfs");
-  url.searchParams.set("service", "WFS");
-  url.searchParams.set("version", "2.0.0");
-  url.searchParams.set("request", "getFeature");
-  url.searchParams.set("storedquery_id", storedQuery);
-  for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
-  return url.toString();
+  return buildUrl("https://opendata.fmi.fi/wfs", {
+    service: "WFS",
+    version: "2.0.0",
+    request: "getFeature",
+    storedquery_id: storedQuery,
+    ...params,
+  });
 }
 
 function latlon(lat: number, lon: number): string {
@@ -105,7 +106,7 @@ export class WeatherService {
   private readonly now: () => Date;
   private readonly cache: UpstreamCache;
   private readonly nowcast: NowcastModel;
-  private readonly env: NodeJS.ProcessEnv;
+  private readonly env: Record<string, string | undefined>;
   private readonly windSamples?: () => Promise<WindSample[]>;
   private readonly precipTimeline?: () => Promise<PrecipTimeline[]>;
   private readonly bulletin?: () => Promise<PollenBulletin | null>;
@@ -116,7 +117,7 @@ export class WeatherService {
     this.now = deps.now ?? (() => new Date());
     this.cache = new UpstreamCache(deps.clock ?? Date.now);
     this.nowcast = deps.nowcast ?? idleOpticalFlow;
-    this.env = deps.env ?? process.env;
+    this.env = deps.env ?? (typeof process !== "undefined" && process.env ? process.env : {});
     this.windSamples = deps.windSamples;
     this.precipTimeline = deps.precipTimeline;
     this.bulletin = deps.bulletin;
@@ -247,13 +248,14 @@ export class WeatherService {
       return { ...resolvePollen(null, null, now), attribution: [] };
     }
     try {
-      const url = new URL("https://air-quality-api.open-meteo.com/v1/air-quality");
-      url.searchParams.set("latitude", roundCoord(lat).toFixed(4));
-      url.searchParams.set("longitude", roundCoord(lon).toFixed(4));
-      url.searchParams.set("hourly", "alder_pollen,birch_pollen,grass_pollen,mugwort_pollen");
-      url.searchParams.set("forecast_days", "2");
-      url.searchParams.set("timezone", brand.timeZone);
-      const json = await this.cache.text(url.toString(), 3 * 3600_000, this.fetchImpl, this.headers("application/json"));
+      const url = buildUrl("https://air-quality-api.open-meteo.com/v1/air-quality", {
+        latitude: roundCoord(lat).toFixed(4),
+        longitude: roundCoord(lon).toFixed(4),
+        hourly: "alder_pollen,birch_pollen,grass_pollen,mugwort_pollen",
+        forecast_days: "2",
+        timezone: brand.timeZone,
+      });
+      const json = await this.cache.text(url, 3 * 3600_000, this.fetchImpl, this.headers("application/json"));
       primary = pollenFromOpenMeteo(JSON.parse(json) as never, now);
     } catch {
       primary = null;

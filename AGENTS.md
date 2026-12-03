@@ -8,7 +8,7 @@ The product name, app id, user-agent and default location are **only** in `brand
 
 - `packages/weather-core` is pure TypeScript. No network, no React, no cookies.
 - `backend/` is the only process that calls Ilmatieteen laitos, MET Norway, Open-Meteo or Digitransit. It caches upstream responses and serves JSON/PNG.
-- `app/` talks only to this backend (or bundled fixtures in Maestro builds). It stores favorites on device. It does not call FMI or MET directly.
+- `app/` on web talks to this backend (or bundled fixtures in Maestro builds). Native builds (TestFlight/App Store) have no public backend, so they run the same `WeatherService` on-device (`app/src/localApi.ts`) and read FMI/MET Norway directly unless `EXPO_PUBLIC_API_BASE` points at a public backend. Favorites stay on device.
 - Radar rendering is split so an optional 0–2 h optical-flow nowcast can be passed in as a `NowcastModel`. The default model returns no frames; MEPS precipitation grids fill the forecast side.
 - Do not add a database, accounts, analytics, ad SDK, or cookie consent UI.
 

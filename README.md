@@ -45,7 +45,7 @@ docker compose up --build -d
 
 Kontti kuuntelee osoitetta `0.0.0.0:8787`. Compose julkaisee sen vain osoitteeseen `127.0.0.1:8787`. Esimerkiksi Tailscale Serve tai käänteinen välityspalvelin voi tarjota HTTPS-yhteyden tuohon osoitteeseen. Sama prosessi tarjoaa selainkäyttöliittymän polusta `/` ja rajapinnan poluista `/health` ja `/api/v1/*`. Web-paketti käyttää suhteellista osoitetta `/api`, joten evästeitä tai erillistä CORS-kutsua ei tarvita. Vastauksissa ei ole `Set-Cookie`-otsaketta.
 
-Paikallinen Metro asettaa `EXPO_PUBLIC_API_BASE=http://127.0.0.1:8787`. Tuotannon web-bundle jättää muuttujan tyhjäksi. iOS- ja Android-buildille aseta sama muuttuja Tailscale-osoitteeseen, esimerkiksi `https://<palvelimesi>:8443`.
+Paikallinen Metro asettaa `EXPO_PUBLIC_API_BASE=http://127.0.0.1:8787`. Tuotannon web-bundle jättää muuttujan tyhjäksi ja kutsuu samaa alkuperää (`/api`). iOS- ja Android-sovellus (TestFlight ja App Store) hakee FMI:n ja MET Norwayn datan suoraan laitteelta, ellei `EXPO_PUBLIC_API_BASE` osoita julkiseen backendtiin.
 
 MET Norway -pyynnöissä koordinaatit pyöristetään neljään desimaaliin, User-Agent tulee brand-tiedostosta ja sama pyyntö pidetään välimuistissa vähintään 30 minuuttia.
 
@@ -88,7 +88,7 @@ Sama esikatselu-APK (`eas build -p android --profile preview`, fixtuurit pääll
 - Optical flow -nowcast havaittujen tutkakuvien väliin.
 - Useampi mareografi veden lämpötilalle (nyt vain tarkistettu Helsinki Kaivopuisto, alle 80 km).
 - Digitransit-avain, jos kuntahaun rinnalle halutaan kaupunginosat.
-- Tuotannon `EXPO_PUBLIC_API_BASE` julkiseen HTTPS-osoitteeseen.
+- Valinnainen julkinen backend (`EXPO_PUBLIC_API_BASE`), jos tutkalle halutaan myös mallilla piirretyt ennusteruudut.
 
 ## Lisenssi
 

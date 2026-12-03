@@ -12,3 +12,4 @@ export * from "./places";
 export * from "./pollen";
 export * from "./radar";
 export * from "./digitransit";
+export * from "./url";

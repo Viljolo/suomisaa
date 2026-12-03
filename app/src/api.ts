@@ -1,9 +1,17 @@
 import { Platform } from "react-native";
+import { localGetJson } from "./localApi";
 import { brand } from "../../packages/weather-core/src/brand";
 import type { DailyForecast, HourlyPoint, PollenReading } from "../../packages/weather-core/src/types";
 
 const configured = process.env.EXPO_PUBLIC_API_BASE;
-export const API_BASE = (configured ?? (Platform.OS === "web" ? "" : "http://127.0.0.1:8787")).replace(/\/$/, "");
+/**
+ * Native builds (TestFlight, App Store) have no backend of their own: unless a
+ * public EXPO_PUBLIC_API_BASE is set at build time, the app fetches FMI and MET
+ * Norway directly through the on-device service in `localApi.ts`.
+ * On web the backend serves the bundle, so relative `/api` URLs are used.
+ */
+export const API_BASE = (configured ?? "").replace(/\/$/, "");
+export const onDevice = Platform.OS !== "web" && configured === undefined;
 export const useFixtures = process.env.EXPO_PUBLIC_USE_FIXTURES === "1";
 
 export function absoluteUrl(path: string): string {
@@ -12,6 +20,9 @@ export function absoluteUrl(path: string): string {
 }
 
 export async function getJson<T>(path: string): Promise<T> {
+  if (onDevice) {
+    return (await localGetJson(path)) as T;
+  }
   const response = await fetch(`${API_BASE}${path}`);
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   return (await response.json()) as T;

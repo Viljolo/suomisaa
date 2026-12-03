@@ -5,6 +5,7 @@ import { favoritesReducer, EMPTY_FAVORITES, favoriteId, loadFavorites, saveFavor
 import { aggregateDays, mergeHours, sliceHours } from "../src/forecast";
 import { fillOffshoreWaves, parseFmiSimple, parseMarine } from "../src/fmi-wfs";
 import { metForecastUrl, parseMetNorway } from "../src/met";
+import { buildUrl, queryParam } from "../src/url";
 import { nearestPlace, places, searchPlaces } from "../src/places";
 import { pollenFromBulletin, pollenFromOpenMeteo, resolvePollen } from "../src/pollen";
 import { composeRadarFrames, idleOpticalFlow, interpolateGrid, parseRadarComposite, precipColor, webMercatorPngUrl } from "../src/radar";
@@ -383,5 +384,19 @@ describe("radar frames", () => {
     expect(values[0]).toBeLessThan(values[1]);
     expect(precipColor(0)[3]).toBe(0);
     expect(precipColor(6)[0]).toBeGreaterThan(200);
+  });
+});
+
+describe("url helpers (no platform URL class needed on device)", () => {
+  it("builds encoded query strings and reads them back", () => {
+    const url = buildUrl("https://example.test/wfs", { a: "fmi::x", latlon: "60.1699,24.9384", t: "2026-12-02T12:00:00Z" });
+    expect(url).toBe("https://example.test/wfs?a=fmi%3A%3Ax&latlon=60.1699%2C24.9384&t=2026-12-02T12%3A00%3A00Z");
+    expect(queryParam(url, "latlon")).toBe("60.1699,24.9384");
+    expect(queryParam(url, "t")).toBe("2026-12-02T12:00:00Z");
+    expect(queryParam(url, "missing")).toBeNull();
+  });
+
+  it("produces the MET Norway request with 4-decimal coordinates", () => {
+    expect(metForecastUrl(65.01212, 25.46514)).toBe("https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=65.0121&lon=25.4651");
   });
 });

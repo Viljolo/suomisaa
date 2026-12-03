@@ -1,47 +1,93 @@
 import { helsinkiParts } from "../../packages/weather-core/src/geo";
 import type { WeatherSymbol } from "../../packages/weather-core/src/types";
 
+/** Suomisää brand palette (matches the app icon): snow white, ice blue, Nordic blue and a warm sun. */
+export const palette = {
+  snow: "#FFFFFF",
+  ice: "#F4F8FC",
+  iceCard: "#EBF3FA",
+  iceLine: "#D5E3F1",
+  nordicBlue: "#003580",
+  sky: "#1B6EC2",
+  skyLight: "#3B9AE8",
+  sun: "#F5A623",
+  sunBright: "#FFB81C",
+  ink: "#0F1E36",
+  slate: "#526580",
+  navyDeep: "#08172E",
+  navy: "#102442",
+} as const;
+
 export interface SkyTheme {
   gradient: [string, string, string];
+  /** Main text. */
   ink: string;
+  /** Secondary text. Always readable, never faint. */
   muted: string;
   card: string;
   cardBorder: string;
+  /** Interactive accent: links, active tab, play button. */
   accent: string;
+  /** Text colour on top of `accent`. */
+  onAccent: string;
+  /** Brand colour for headings and the wordmark. */
+  primary: string;
+  /** Sky blue for precipitation, charts and cloud icons. */
+  sky: string;
+  /** Warm sun accent for sun icons and highlights. */
+  sun: string;
   track: string;
   night: boolean;
   status: "light" | "dark";
 }
 
-function theme(
-  gradient: [string, string, string],
-  ink: string,
-  night: boolean,
-): SkyTheme {
+function dayTheme(gradient: [string, string, string]): SkyTheme {
   return {
     gradient,
-    ink,
-    muted: night ? "rgba(244,247,251,0.82)" : "rgba(16,32,51,0.74)",
-    card: night ? "rgba(10,16,30,0.5)" : "rgba(255,255,255,0.74)",
-    cardBorder: night ? "rgba(255,255,255,0.18)" : "rgba(255,255,255,0.95)",
-    accent: night ? "#9fd0ff" : "#0c6f8c",
-    track: night ? "rgba(255,255,255,0.28)" : "rgba(16,32,51,0.18)",
-    night,
-    status: night ? "light" : "dark",
+    ink: palette.ink,
+    muted: palette.slate,
+    card: "rgba(235,243,250,0.92)",
+    cardBorder: palette.iceLine,
+    accent: palette.nordicBlue,
+    onAccent: palette.snow,
+    primary: palette.nordicBlue,
+    sky: palette.sky,
+    sun: palette.sun,
+    track: "rgba(0,53,128,0.14)",
+    night: false,
+    status: "dark",
+  };
+}
+
+function nightTheme(gradient: [string, string, string]): SkyTheme {
+  return {
+    gradient,
+    ink: palette.snow,
+    muted: "#B4C3DA",
+    card: "rgba(16,36,66,0.88)",
+    cardBorder: "rgba(255,255,255,0.14)",
+    accent: palette.sunBright,
+    onAccent: palette.navyDeep,
+    primary: palette.snow,
+    sky: palette.skyLight,
+    sun: palette.sunBright,
+    track: "rgba(255,255,255,0.24)",
+    night: true,
+    status: "light",
   };
 }
 
 export function skyTheme(symbol: WeatherSymbol, night: boolean): SkyTheme {
   if (night) {
     const wet = symbol === "rain" || symbol === "showers" || symbol === "drizzle" || symbol === "thunder";
-    return theme(wet ? ["#0c1422", "#183044", "#243348"] : ["#10182e", "#1c3258", "#2b426c"], "#f5f8fc", true);
+    return nightTheme(wet ? ["#08172E", "#0B1D38", "#0E2140"] : [palette.navyDeep, "#0B1D38", palette.navy]);
   }
-  if (symbol === "snow" || symbol === "sleet") return theme(["#d7e6f4", "#eef3f8", "#f8f6f1"], "#16324a", false);
+  if (symbol === "snow" || symbol === "sleet") return dayTheme([palette.snow, palette.ice, palette.iceCard]);
   if (symbol === "rain" || symbol === "showers" || symbol === "drizzle" || symbol === "thunder") {
-    return theme(["#6d86a6", "#c5d4e4", "#e8eef5"], "#102033", false);
+    return dayTheme([palette.ice, "#E3EDF7", "#D5E3F1"]);
   }
-  if (symbol === "cloudy" || symbol === "fog") return theme(["#8ea6c2", "#d7e2ee", "#f4f7f8"], "#14283c", false);
-  return theme(["#7eb6ef", "#d7ecff", "#fff4df"], "#10243a", false);
+  if (symbol === "cloudy" || symbol === "fog") return dayTheme([palette.snow, "#EEF4FA", "#E1ECF6"]);
+  return dayTheme([palette.snow, palette.ice, "#FFF6E3"]);
 }
 
 /** Finland is dark early in winter. December afternoons should not pretend to be noon. */

@@ -55,10 +55,11 @@ export function WeatherScreen({
           }
           return;
         }
+        // The forecast is required. Sea and pollen are extras: if they fail, the forecast still shows.
         const [nextWeather, nextMarine, nextPollen] = await Promise.all([
           getJson<WeatherResponse>(`/api/v1/weather?lat=${lat}&lon=${lon}`),
-          getJson<MarineResponse>(`/api/v1/marine?lat=${lat}&lon=${lon}`),
-          getJson<PollenResponse>(`/api/v1/pollen?lat=${lat}&lon=${lon}`),
+          getJson<MarineResponse>(`/api/v1/marine?lat=${lat}&lon=${lon}`).catch(() => null),
+          getJson<PollenResponse>(`/api/v1/pollen?lat=${lat}&lon=${lon}`).catch(() => null),
         ]);
         if (!cancelled) {
           setWeather(nextWeather);
@@ -86,10 +87,13 @@ export function WeatherScreen({
 
   return (
     <ScrollView testID="screen-weather" contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-      <Text style={[styles.brand, { color: theme.muted }]}>{brand.name.toUpperCase()}</Text>
+      <View style={styles.wordmark}>
+        <View style={[styles.sunDot, { backgroundColor: theme.sun }]} />
+        <Text style={[styles.brand, { color: theme.primary }]}>{brand.name.toUpperCase()}</Text>
+      </View>
       <View style={styles.heroRow}>
         <View style={{ flex: 1 }}>
-          <Text style={[styles.place, { color: theme.ink }]}>{placeName}</Text>
+          <Text style={[styles.place, { color: theme.primary }]}>{placeName}</Text>
           {notice ? <Text style={[styles.notice, { color: theme.ink }]}>{notice}</Text> : null}
         </View>
         <Pressable
@@ -114,19 +118,27 @@ export function WeatherScreen({
         </Text>
       ) : null}
       {error ? (
-        <View testID="weather-error">
-          <Text style={[styles.status, { color: theme.ink }]}>{copy.error}</Text>
-          <Pressable accessibilityRole="button" onPress={() => setAttempt((value) => value + 1)}>
-            <Text style={[styles.status, { color: theme.accent }]}>{copy.retry}</Text>
-          </Pressable>
-        </View>
+        <Glass style={styles.errorCard}>
+          <View testID="weather-error" style={styles.errorBody}>
+            <Text style={[styles.errorTitle, { color: theme.ink }]}>{copy.error}</Text>
+            <Text style={[styles.errorHint, { color: theme.muted }]}>{copy.errorHint}</Text>
+            <Pressable
+              testID="weather-retry"
+              accessibilityRole="button"
+              onPress={() => setAttempt((value) => value + 1)}
+              style={[styles.retry, { backgroundColor: theme.accent }]}
+            >
+              <Text style={[styles.retryText, { color: theme.onAccent }]}>{copy.retry}</Text>
+            </Pressable>
+          </View>
+        </Glass>
       ) : null}
 
       {weather ? (
         <View testID="weather-ready">
           <View style={styles.now}>
             <WeatherIcon symbol={weather.current.symbol} size={72} />
-            <Text style={[styles.temp, { color: theme.ink }]}>{tempPrecise(weather.current.temperatureC)}</Text>
+            <Text style={[styles.temp, { color: theme.primary }]}>{tempPrecise(weather.current.temperatureC)}</Text>
           </View>
           <Text style={[styles.summary, { color: theme.ink }]}>{symbolLabelFi[weather.current.symbol]}</Text>
           <Text style={[styles.summarySub, { color: theme.muted }]}>
@@ -139,7 +151,7 @@ export function WeatherScreen({
 
           <Glass style={styles.block}>
             <View style={styles.rowBetween}>
-              <Text style={[styles.section, { color: theme.ink }]}>{expanded ? copy.hoursTitle24 : copy.hoursTitle}</Text>
+              <Text style={[styles.section, { color: theme.primary }]}>{expanded ? copy.hoursTitle24 : copy.hoursTitle}</Text>
               <Pressable testID="expand-hours" accessibilityRole="button" onPress={() => setExpanded((value) => !value)}>
                 <Text style={[styles.link, { color: theme.accent }]}>{expanded ? copy.show8 : copy.show24}</Text>
               </Pressable>
@@ -150,14 +162,14 @@ export function WeatherScreen({
                   <Text style={[styles.hourTime, { color: theme.muted }]}>{clock(hour.time)}</Text>
                   <WeatherIcon symbol={hour.symbol} size={28} />
                   <Text style={[styles.hourTemp, { color: theme.ink }]}>{temp(hour.temperatureC)}</Text>
-                  <Text style={[styles.hourRain, { color: hour.precipitationMm > 0 ? theme.accent : theme.muted }]}>{mm(hour.precipitationMm)}</Text>
+                  <Text style={[styles.hourRain, { color: hour.precipitationMm > 0 ? theme.sky : theme.muted }]}>{mm(hour.precipitationMm)}</Text>
                 </View>
               ))}
             </View>
           </Glass>
 
           <Glass style={styles.block}>
-            <Text style={[styles.section, { color: theme.ink }]}>{copy.daysTitle}</Text>
+            <Text style={[styles.section, { color: theme.primary }]}>{copy.daysTitle}</Text>
             {weather.days.map((day, index) => {
               const open = openDay === day.date;
               return (
@@ -191,7 +203,7 @@ export function WeatherScreen({
 
           <Pressable testID="details-toggle" accessibilityRole="button" onPress={() => setDetailsOpen((value) => !value)}>
             <Glass>
-              <Text style={[styles.section, { color: theme.ink }]}>{detailsOpen ? copy.hideDetails : copy.details}</Text>
+              <Text style={[styles.section, { color: theme.primary }]}>{detailsOpen ? copy.hideDetails : copy.details}</Text>
               {detailsOpen ? (
                 <View style={styles.metrics}>
                   <Metric label={copy.humidity} value={weather.current.humidityPct == null ? "–" : `${Math.round(weather.current.humidityPct)} %`} />
@@ -212,8 +224,8 @@ export function WeatherScreen({
 
           <View testID="pollen-card">
             <Glass>
-              <Text style={[styles.section, { color: theme.ink }]}>{copy.pollen}</Text>
-              <Text style={[styles.note, { color: theme.ink }]}>{pollen?.note}</Text>
+              <Text style={[styles.section, { color: theme.primary }]}>{copy.pollen}</Text>
+              {pollen ? <Text style={[styles.note, { color: theme.ink }]}>{pollen.note}</Text> : null}
               {pollen?.types.map((type) => (
                 <View key={type.id} style={styles.pollenRow}>
                   <Text style={[styles.pollenName, { color: theme.ink }]}>{type.nameFi}</Text>
@@ -244,7 +256,15 @@ function Metric({ label, value }: { label: string; value: string }) {
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 18, paddingTop: 8, paddingBottom: 28, gap: 14 },
-  brand: { letterSpacing: 3, fontSize: 13, fontWeight: "700" },
+  wordmark: { flexDirection: "row", alignItems: "center", gap: 8 },
+  sunDot: { width: 10, height: 10, borderRadius: 5 },
+  brand: { letterSpacing: 3, fontSize: 13, fontWeight: "800" },
+  errorCard: { marginTop: 12 },
+  errorBody: { gap: 8 },
+  errorTitle: { fontSize: 20, fontWeight: "700" },
+  errorHint: { fontSize: 16, lineHeight: 22 },
+  retry: { alignSelf: "flex-start", borderRadius: 16, paddingHorizontal: 20, paddingVertical: 12, marginTop: 4 },
+  retryText: { fontSize: 17, fontWeight: "700" },
   heroRow: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
   place: { fontSize: 34, fontWeight: "700", letterSpacing: -0.6 },
   notice: { marginTop: 6, fontSize: 16, lineHeight: 22 },

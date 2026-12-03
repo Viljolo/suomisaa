@@ -13,6 +13,7 @@ export function WarningsScreen({ lat, lon }: { lat: number; lon: number }) {
   const [open, setOpen] = useState<string | null>(null);
   const [error, setError] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -33,13 +34,20 @@ export function WarningsScreen({ lat, lon }: { lat: number; lon: number }) {
     return () => {
       cancelled = true;
     };
-  }, [lat, lon]);
+  }, [lat, lon, attempt]);
 
   return (
     <ScrollView testID="screen-warnings" contentContainerStyle={styles.content}>
-      <Text style={[styles.title, { color: theme.ink }]}>{copy.tabs.warnings}</Text>
+      <Text style={[styles.title, { color: theme.primary }]}>{copy.tabs.warnings}</Text>
       {loading ? <Text style={[styles.body, { color: theme.ink }]}>{copy.warningsLoading}</Text> : null}
-      {error ? <Text style={[styles.body, { color: theme.ink }]}>{copy.warningsError}</Text> : null}
+      {error ? (
+        <View testID="warnings-error">
+          <Text style={[styles.body, { color: theme.ink }]}>{copy.warningsError}</Text>
+          <Pressable accessibilityRole="button" onPress={() => setAttempt((value) => value + 1)} style={[styles.retry, { backgroundColor: theme.accent }]}>
+            <Text style={[styles.retryText, { color: theme.onAccent }]}>{copy.retry}</Text>
+          </Pressable>
+        </View>
+      ) : null}
       {data ? (
         <View testID="warnings-ready">
           {data.warnings.length === 0 ? (
@@ -92,5 +100,7 @@ const styles = StyleSheet.create({
   event: { fontSize: 22, fontWeight: "700" },
   body: { fontSize: 16, lineHeight: 22 },
   emptyTitle: { fontSize: 24, fontWeight: "700", marginTop: 12 },
+  retry: { alignSelf: "flex-start", borderRadius: 16, paddingHorizontal: 20, paddingVertical: 12, marginTop: 8 },
+  retryText: { fontSize: 17, fontWeight: "700" },
   description: { fontSize: 17, lineHeight: 24, marginTop: 6 },
 });

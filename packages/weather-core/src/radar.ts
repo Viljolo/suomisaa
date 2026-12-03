@@ -1,4 +1,5 @@
 import { decodeXml } from "./geo";
+import { buildUrl, queryParam } from "./url";
 import type { NowcastModel, PrecipGrid } from "./types";
 
 export type { NowcastModel, PrecipGrid };
@@ -26,7 +27,7 @@ export const idleOpticalFlow: NowcastModel = {
 
 export function webMercatorPngUrl(timeIso: string, size: { width: number; height: number } = { width: 480, height: 720 }): string {
   const bounds = FINLAND_WEB_MERCATOR;
-  const params = new URLSearchParams({
+  return buildUrl("https://openwms.fmi.fi/geoserver/Radar/wms", {
     service: "WMS",
     version: "1.3.0",
     request: "GetMap",
@@ -40,7 +41,6 @@ export function webMercatorPngUrl(timeIso: string, size: { width: number; height
     width: String(size.width),
     height: String(size.height),
   });
-  return `https://openwms.fmi.fi/geoserver/Radar/wms?${params.toString()}`;
 }
 
 export function parseRadarComposite(xml: string): Array<{ time: string; sourceUrl: string }> {
@@ -48,7 +48,7 @@ export function parseRadarComposite(xml: string): Array<{ time: string; sourceUr
   for (const match of xml.matchAll(/<gml:fileReference>([\s\S]*?)<\/gml:fileReference>/g)) {
     const sourceUrl = decodeXml(match[1].trim());
     try {
-      const time = new URL(sourceUrl).searchParams.get("time");
+      const time = queryParam(sourceUrl, "time");
       if (time) frames.push({ time, sourceUrl });
     } catch {
       continue;

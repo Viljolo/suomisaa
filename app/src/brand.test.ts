@@ -5,7 +5,9 @@ import { copy } from "./copy";
 
 describe("branding stays in one file", () => {
   it("matches the Expo config to brand.config.json", () => {
-    expect(config.name).toBe(brand.name);
+    // Native project name is ASCII (EAS cannot resolve an Xcode target named "ää"); the visible name stays Suomisää.
+    expect(config.name).toBe("Suomisaa");
+    expect(config.ios?.infoPlist?.CFBundleDisplayName).toBe(brand.name);
     expect(config.slug).toBe(brand.slug);
     expect(config.scheme).toBe(brand.scheme);
     expect(config.ios?.bundleIdentifier).toBe(brand.appId);

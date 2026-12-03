@@ -1,8 +1,9 @@
 import * as Location from "expo-location";
 import { useRef, useState, useEffect } from "react";
-import { Animated, PanResponder, Platform, StyleSheet, View, type HostInstance } from "react-native";
+import { Animated, PanResponder, Platform, StyleSheet, useColorScheme, View, type HostInstance } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
+import { StatusBar } from "expo-status-bar";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { brand } from "../../../packages/weather-core/src/brand";
 import { favoritesReducer, loadFavorites, saveFavorites, EMPTY_FAVORITES, type FavoritesAction } from "../../../packages/weather-core/src/favorites";
@@ -63,8 +64,10 @@ export default function Home() {
       onMoveShouldSetPanResponderCapture: (event, gesture) => {
         const horizontal = Math.abs(gesture.dx) > 18 && Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.3;
         if (!horizontal) return false;
+        // DOM lookups only exist on web; native has no `Element`, so guard to avoid a crash on swipe.
         const target: unknown = event.nativeEvent.target;
-        const element = target instanceof Element ? target : target instanceof Node ? target.parentElement : null;
+        const element =
+          typeof Element === "undefined" ? null : target instanceof Element ? target : typeof Node !== "undefined" && target instanceof Node ? target.parentElement : null;
         if (element?.closest("[data-testid='radar-map'], [data-testid='radar-slider'], .maplibregl-map, .maplibregl-canvas")) return false;
         return true;
       },
@@ -140,11 +143,13 @@ export default function Home() {
     });
   }
 
-  const theme = skyTheme(symbol, isNightAt(new Date()));
+  const scheme = useColorScheme();
+  const theme = skyTheme(symbol, scheme === "dark" || isNightAt(new Date()));
   const pageStyle = { width: page.width, height: page.height, overflow: "hidden" as const };
 
   return (
     <ThemeProvider theme={theme}>
+      <StatusBar style={theme.status} />
       <LinearGradient colors={theme.gradient} style={styles.fill}>
         <SafeAreaView style={styles.fill} edges={["top"]}>
           <View
