@@ -7,12 +7,12 @@ import { symbolLabelFi, type DailyForecast, type HourlyPoint, type WeatherSymbol
 import type { FavoritesState, FavoritesAction } from "../../../packages/weather-core/src/favorites";
 import type { Place } from "../../../packages/weather-core/src/places";
 import { hasPollen, pollenSummary } from "../../../packages/weather-core/src/pollen";
-import { isDark, sunTimes } from "../../../packages/weather-core/src/sun";
-import { getJson, useFixtures, type MarineResponse, type PollenResponse, type WeatherResponse } from "../api";
+import { isDark, nextSunrise, sunTimes } from "../../../packages/weather-core/src/sun";
+import { getJson, useFixtures, type MarineResponse, type PollenResponse, type SnowResponse, type WeatherResponse } from "../api";
 import { compareSeries, dayRainRisk, dayRows, hourRows, threeHourSlots, type DayRow } from "../compare";
 import { fixtureMarine, fixturePollen, fixtureWeather } from "../fixtures";
 import { copy } from "../copy";
-import { dayLabel, hourLabel, mmShort, ms, pct, signedTemp, temp, tempPrecise, uvLabel } from "../format";
+import { dayLabel, hourLabel, nextSunriseLabel, snowDepthLabel, mmShort, ms, pct, signedTemp, temp, tempPrecise, uvLabel } from "../format";
 import { Glass } from "../components/Glass";
 import { ChevronIcon, HeartIcon, LocateIcon, SearchIcon, SunLineIcon } from "../components/Icons";
 import { PillCluster, PillIconButton } from "../components/PillButton";
@@ -70,6 +70,7 @@ export function WeatherScreen({
   const [weather, setWeather] = useState<WeatherResponse | null>(null);
   const [marine, setMarine] = useState<MarineResponse | null>(null);
   const [pollen, setPollen] = useState<PollenResponse | null>(null);
+  const [snow, setSnow] = useState<SnowResponse | null>(null);
   // null = follow the data (open only when there is pollen); a tap overrides it for this place.
   const [pollenToggled, setPollenToggled] = useState<boolean | null>(null);
   const [error, setError] = useState(false);
@@ -96,19 +97,22 @@ export function WeatherScreen({
             setWeather(fixtureWeather);
             setMarine(fixtureMarine);
             setPollen(fixturePollen);
+            setSnow(null);
           }
           return;
         }
         // The forecast is required. Sea and pollen are extras: if they fail, the forecast still shows.
-        const [nextWeather, nextMarine, nextPollen] = await Promise.all([
+        const [nextWeather, nextMarine, nextPollen, nextSnow] = await Promise.all([
           getJson<WeatherResponse>(`/api/v1/weather?lat=${lat}&lon=${lon}`),
           getJson<MarineResponse>(`/api/v1/marine?lat=${lat}&lon=${lon}`).catch(() => null),
           getJson<PollenResponse>(`/api/v1/pollen?lat=${lat}&lon=${lon}`).catch(() => null),
+          getJson<SnowResponse>(`/api/v1/snow?lat=${lat}&lon=${lon}`).catch(() => null),
         ]);
         if (!cancelled) {
           setWeather(nextWeather);
           setMarine(nextMarine);
           setPollen(nextPollen);
+          setSnow(nextSnow);
           onLoadedRef.current?.();
         }
       } catch {
@@ -133,6 +137,8 @@ export function WeatherScreen({
   const hours = useMemo(() => (series ? hourRows(series, now, expanded ? 24 : 8) : []), [series, now, expanded]);
   const days = useMemo(() => (series ? dayRows(series, 10) : []), [series]);
   const sun = sunTimes(now, lat, lon);
+  const returning = sun.state === "polar-night" ? nextSunrise(now, lat, lon) : null;
+  const snowLine = snowDepthLabel(snow?.depthCm, now);
   const nowLabel = hourLabel(now.toISOString());
   const dark = (time: string) => isDark(new Date(time), lat, lon);
 
@@ -162,6 +168,16 @@ export function WeatherScreen({
                 <Text style={[styles.sunText, { color: theme.ink }]}>{sun.state === "polar-night" ? copy.polarNight : copy.midnightSun}</Text>
               )}
             </View>
+            {returning ? (
+              <Text testID="next-sunrise" style={[styles.sunNext, { color: theme.muted }]}>
+                {nextSunriseLabel(returning.iso)}
+              </Text>
+            ) : null}
+            {snowLine ? (
+              <Text testID="snow-depth" style={[styles.sunNext, { color: theme.muted }]}>
+                {snowLine}
+              </Text>
+            ) : null}
           </View>
           <PillCluster>
             <PillIconButton testID="open-search" label={copy.search} onPress={() => setSearching(true)}>
@@ -530,6 +546,7 @@ const styles = StyleSheet.create({
   place: { fontSize: 32, fontWeight: "800", letterSpacing: -0.6 },
   subtitle: { fontSize: 16, fontWeight: "600" },
   sunRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 2 },
+  sunNext: { fontSize: 14, fontWeight: "600", marginTop: 2 },
   sunText: { fontSize: 15, fontWeight: "700", fontVariant: ["tabular-nums"] },
   notice: { fontSize: 16, lineHeight: 22, paddingHorizontal: 4 },
   status: { fontSize: 18, marginTop: 12, paddingHorizontal: 4 },

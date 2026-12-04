@@ -1,4 +1,4 @@
-import { parseNumber } from "./geo";
+import { haversineKm, parseNumber } from "./geo";
 import { symbolFromFmi } from "./symbols";
 import type { HourlyPoint, MarineReport } from "./types";
 
@@ -143,4 +143,43 @@ export function fillOffshoreWaves(report: MarineReport, offshore: MarineReport |
     wavePeriodS: offshore.wavePeriodS,
     waveOffshore: true,
   };
+}
+
+
+export interface SnowDepth {
+  /** Snow depth in whole centimetres; 0 means no snow on the ground. */
+  depthCm: number;
+  /** ISO time of the observation. */
+  observedAt: string;
+  /** Distance from the requested place to the observing station. */
+  distanceKm: number;
+}
+
+const OBS_ELEMENT =
+  /<gml:pos>\s*([-\d.]+)\s+([-\d.]+)\s*<\/gml:pos>[\s\S]*?<BsWfs:Time>([^<]+)<\/BsWfs:Time>\s*<BsWfs:ParameterName>([^<]+)<\/BsWfs:ParameterName>\s*<BsWfs:ParameterValue>([^<]*)<\/BsWfs:ParameterValue>/g;
+
+/**
+ * Reads FMI `snow_aws` (snow depth, cm) observations from `fmi::observations::weather::simple` and
+ * returns the newest valid reading of the station nearest to the place, or null if no station
+ * within `maxKm` has one. FMI reports -1 when the ground is bare, which becomes 0.
+ */
+export function parseSnowDepth(xml: string, lat: number, lon: number, maxKm = 100): SnowDepth | null {
+  if (isOwsException(xml)) return null;
+  const latest = new Map<string, { time: string; value: number; lat: number; lon: number }>();
+  for (const match of xml.matchAll(OBS_ELEMENT)) {
+    if (match[4].trim() !== "snow_aws") continue;
+    const value = parseNumber(match[5]);
+    if (value == null) continue;
+    const key = `${match[1]} ${match[2]}`;
+    const time = match[3].trim();
+    const known = latest.get(key);
+    if (!known || time >= known.time) latest.set(key, { time, value, lat: Number(match[1]), lon: Number(match[2]) });
+  }
+  let best: SnowDepth | null = null;
+  for (const row of latest.values()) {
+    const distanceKm = haversineKm(lat, lon, row.lat, row.lon);
+    if (distanceKm > maxKm || (best && distanceKm >= best.distanceKm)) continue;
+    best = { depthCm: Math.max(0, Math.round(row.value)), observedAt: row.time, distanceKm: Math.round(distanceKm * 10) / 10 };
+  }
+  return best;
 }

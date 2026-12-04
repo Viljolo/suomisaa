@@ -4,7 +4,7 @@ import brand from "../../brand.config.json";
 import { compareSeries, dayRows, hourRows, threeHourSlots } from "./compare";
 import { copy } from "./copy";
 import { fixtureWeather } from "./fixtures";
-import { dayLabel, hourLabel, mmShort, signedTemp } from "./format";
+import { dayLabel, hourLabel, mmShort, nextSunriseLabel, signedTemp, snowDepthLabel } from "./format";
 import { labelFromAddress } from "./placeLabel";
 import { sunTimes, isDark } from "../../packages/weather-core/src/sun";
 import { parseMetNorway } from "../../packages/weather-core/src/met";
@@ -205,5 +205,36 @@ describe("radar forecast on device (build 8)", () => {
   it("labels the switch HAVAINTO -> ENNUSTE", () => {
     expect(copy.observed.toUpperCase()).toBe("HAVAINTO");
     expect(copy.forecast.toUpperCase()).toBe("ENNUSTE");
+  });
+});
+
+describe("snow depth and kaamos copy (build 8)", () => {
+  it("shows cm, 'ei lunta' only in the snow season, and hides without data", () => {
+    const winter = new Date("2026-12-04T10:00:00Z");
+    const summer = new Date("2026-07-04T10:00:00Z");
+    expect(snowDepthLabel(17, winter)).toBe("Lumensyvyys 17 cm");
+    expect(snowDepthLabel(0, winter)).toBe("Lumensyvyys: ei lunta");
+    expect(snowDepthLabel(0, summer)).toBeNull();
+    expect(snowDepthLabel(null, winter)).toBeNull();
+  });
+
+  it("serves snow depth on device from FMI snow_aws observations", async () => {
+    const xml = `<wfs:member><BsWfs:BsWfsElement><BsWfs:Location><gml:Point><gml:pos>60.17523 24.94459 </gml:pos></gml:Point></BsWfs:Location><BsWfs:Time>2026-12-02T12:00:00Z</BsWfs:Time><BsWfs:ParameterName>snow_aws</BsWfs:ParameterName><BsWfs:ParameterValue>3.0</BsWfs:ParameterValue></BsWfs:BsWfsElement></wfs:member>`;
+    let requested = "";
+    const svc = createLocalService((async (url: string) => {
+      requested = String(url);
+      return new Response(xml, { status: 200 });
+    }) as unknown as typeof fetch, () => NOW);
+    const snow = (await localGetJson("/api/v1/snow?lat=60.17&lon=24.94", svc)) as { depthCm: number | null };
+    expect(requested).toContain("snow_aws");
+    expect(snow.depthCm).toBe(3);
+    const none = createLocalService((async () => new Response("<wfs:FeatureCollection/>", { status: 200 })) as unknown as typeof fetch, () => NOW);
+    expect(((await localGetJson("/api/v1/snow?lat=60.17&lon=24.94", none)) as { depthCm: number | null }).depthCm).toBeNull();
+  });
+
+  it("words the return of the sun like 'Aurinko nousee seuraavan kerran ti 12.1. klo 11.42'", () => {
+    // 2027-01-12 09:42Z = 11.42 Helsinki time, a Tuesday.
+    expect(nextSunriseLabel("2027-01-12T09:42:00Z")).toBe("Aurinko nousee seuraavan kerran ti 12.1. klo 11.42");
+    expect(copy.polarNight).toContain("Kaamos");
   });
 });

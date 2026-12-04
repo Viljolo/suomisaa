@@ -143,6 +143,12 @@ export function createApp(deps: AppOptions = {}): Server {
         sendJson(res, 200, await service.marine(coords.lat, coords.lon), "public, max-age=300, s-maxage=900, stale-while-revalidate=300");
         return;
       }
+      if (apiPath === "/v1/snow") {
+        const coords = readCoords(url);
+        if (!coords) return sendJson(res, 400, { error: "invalid_coordinates" }, "no-store");
+        sendJson(res, 200, await service.snow(coords.lat, coords.lon), "public, max-age=600, s-maxage=900, stale-while-revalidate=300");
+        return;
+      }
       if (apiPath === "/v1/pollen") {
         const coords = readCoords(url);
         if (!coords) return sendJson(res, 400, { error: "invalid_coordinates" }, "no-store");

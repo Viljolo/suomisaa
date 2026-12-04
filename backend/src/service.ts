@@ -2,7 +2,7 @@ import { brand } from "../../packages/weather-core/src/brand";
 import { parseCapWarnings, selectWarnings, toWarningView } from "../../packages/weather-core/src/cap";
 import { digitransitUrl, parseDigitransit } from "../../packages/weather-core/src/digitransit";
 import { aggregateDays, mergeHours, sliceHours } from "../../packages/weather-core/src/forecast";
-import { fillOffshoreWaves, isOwsException, parseFmiSimple, parseMarine } from "../../packages/weather-core/src/fmi-wfs";
+import { fillOffshoreWaves, isOwsException, parseFmiSimple, parseMarine, parseSnowDepth } from "../../packages/weather-core/src/fmi-wfs";
 import { buildUrl } from "../../packages/weather-core/src/url";
 import { haversineKm, roundCoord } from "../../packages/weather-core/src/geo";
 import { MET_MIN_CACHE_MS, metForecastUrl, metHeaders, parseMetNorway } from "../../packages/weather-core/src/met";
@@ -66,6 +66,7 @@ export interface ServiceDeps {
 
 const EDITED = "fmi::forecast::edited::weather::scandinavia::point::simple";
 const MEPS = "fmi::forecast::meps::surface::point::simple";
+const OBS = "fmi::observations::weather::simple";
 const WAM = "fmi::forecast::wam::point::simple";
 const WAM_PARAMS = "SigWaveHeight,WaveDirection,WavePeriod";
 const SEA = "fmi::forecast::sealevel::point::simple";
@@ -204,6 +205,23 @@ export class WeatherService {
       warnings: selected.map(toWarningView),
       attribution: [FMI_ATTRIBUTION],
     };
+  }
+
+  /** Latest snow depth (cm) from the nearest FMI station that measures it, or `depthCm: null` without data. */
+  async snow(lat: number, lon: number): Promise<{ depthCm: number | null; observedAt: string | null; distanceKm: number | null; source: string }> {
+    const now = this.now();
+    const bbox = [lon - 2, lat - 1, lon + 2, lat + 1].map((value) => roundCoord(value, 3)).join(",");
+    try {
+      const xml = await this.xml(
+        fmiUrl(OBS, { bbox, parameters: "snow_aws", starttime: new Date(now.getTime() - 4 * 3600_000).toISOString(), endtime: now.toISOString() }),
+        15 * 60 * 1000,
+      );
+      const found = parseSnowDepth(xml, lat, lon);
+      if (found) return { ...found, source: "Ilmatieteen laitos" };
+    } catch {
+      /* no snow data is fine: the app hides the line */
+    }
+    return { depthCm: null, observedAt: null, distanceKm: null, source: "Ilmatieteen laitos" };
   }
 
   async marine(lat: number, lon: number): Promise<Record<string, unknown>> {

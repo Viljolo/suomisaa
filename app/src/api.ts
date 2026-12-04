@@ -106,6 +106,13 @@ export interface RadarResponse {
   legend: { temperature: Array<{ celsius: number; color: string }>; note: string };
 }
 
+export interface SnowResponse {
+  depthCm: number | null;
+  observedAt: string | null;
+  distanceKm: number | null;
+  source: string;
+}
+
 export type PollenResponse = PollenReading;
 
 export const severityColor: Record<WarningView["severity"], string> = {

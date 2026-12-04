@@ -1,5 +1,5 @@
 import { brand } from "../../packages/weather-core/src/brand";
-import { formatFi } from "../../packages/weather-core/src/geo";
+import { formatFi, helsinkiDateKey, helsinkiParts } from "../../packages/weather-core/src/geo";
 
 export function clock(iso: string): string {
   return new Intl.DateTimeFormat(brand.locale, {
@@ -88,4 +88,22 @@ export function mmShort(value: number | null | undefined): string {
 export function uvLabel(value: number | null | undefined): string {
   if (value == null) return "–";
   return value < 1 ? formatFi(value, 1) : formatFi(value, 0);
+}
+
+/** "Aurinko nousee seuraavan kerran ti 13.1. klo 11.42" (Helsinki time) for polar night. */
+export function nextSunriseLabel(iso: string): string {
+  const label = dayLabel(helsinkiDateKey(new Date(iso)));
+  return `Aurinko nousee seuraavan kerran ${label.weekday.toLowerCase()} ${label.date} klo ${hourLabel(iso)}`;
+}
+
+/**
+ * Header line for snow depth. Shows "Lumensyvyys 17 cm"; "Lumensyvyys: ei lunta" for a bare ground
+ * in the snow season (Nov–Apr); nothing without data, or for 0 cm in summer.
+ */
+export function snowDepthLabel(depthCm: number | null | undefined, now: Date): string | null {
+  if (depthCm == null || !Number.isFinite(depthCm)) return null;
+  if (depthCm > 0) return `Lumensyvyys ${Math.round(depthCm)} cm`;
+  const month = helsinkiParts(now).month;
+  const season = month >= 11 || month <= 4;
+  return season ? "Lumensyvyys: ei lunta" : null;
 }

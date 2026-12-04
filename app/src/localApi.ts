@@ -65,6 +65,10 @@ export async function localGetJson(path: string, svc: WeatherService = shared())
       const { lat, lon } = coords(query);
       return svc.marine(lat, lon);
     }
+    case "/api/v1/snow": {
+      const { lat, lon } = coords(query);
+      return svc.snow(lat, lon);
+    }
     case "/api/v1/pollen": {
       const { lat, lon } = coords(query);
       return svc.pollen(lat, lon);

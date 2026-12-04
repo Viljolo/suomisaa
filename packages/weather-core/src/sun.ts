@@ -47,3 +47,19 @@ export function isDark(time: Date, lat: number, lon: number): boolean {
   const ms = time.getTime();
   return ms < Date.parse(sun.sunrise as string) || ms > Date.parse(sun.sunset as string);
 }
+
+/**
+ * The next sunrise after `from`, found by scanning forward day by day until the sun actually rises.
+ * Used in polar night (kaamos) to tell when the sun comes back. Returns null if there is none within
+ * `maxDays` (not possible in Finland, where kaamos lasts at most about 7 weeks).
+ */
+export function nextSunrise(from: Date, lat: number, lon: number, maxDays = 400): { iso: string; daysAhead: number } | null {
+  const fromMs = from.getTime();
+  for (let day = 0; day <= maxDays; day += 1) {
+    const sun = sunTimes(new Date(fromMs + day * 86400000), lat, lon);
+    if (sun.state === "normal" && sun.sunrise && Date.parse(sun.sunrise) > fromMs) {
+      return { iso: sun.sunrise, daysAhead: day };
+    }
+  }
+  return null;
+}
