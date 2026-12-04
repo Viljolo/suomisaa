@@ -63,6 +63,8 @@ export default function Home() {
 
   const goRef = useRef<(next: number, animated?: boolean) => void>(() => undefined);
   goRef.current = (next: number, animated = true) => {
+    // Swipe uses goRef directly (not go()), so dismiss here for every page change.
+    Keyboard.dismiss();
     const clamped = Math.max(0, Math.min(PAGE_COUNT - 1, next));
     indexRef.current = clamped;
     setIndex(clamped);
@@ -85,6 +87,7 @@ export default function Home() {
 
   const pan = useRef(
     PanResponder.create({
+      onPanResponderGrant: () => Keyboard.dismiss(),
       onMoveShouldSetPanResponderCapture: (event, gesture) => {
         const horizontal = Math.abs(gesture.dx) > 18 && Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.3;
         if (!horizontal) return false;
@@ -109,6 +112,7 @@ export default function Home() {
    */
   const edgePan = useRef(
     PanResponder.create({
+      onPanResponderGrant: () => Keyboard.dismiss(),
       onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder: () => true,
       onPanResponderTerminationRequest: () => false,
@@ -279,6 +283,7 @@ export default function Home() {
               </View>
               <View style={pageStyle}>
                 <FavoritesScreen
+                  active={index === PAGE_COUNT - 1}
                   current={place}
                   favorites={favorites}
                   dispatch={dispatch}

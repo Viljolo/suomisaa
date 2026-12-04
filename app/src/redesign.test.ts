@@ -15,12 +15,12 @@ import { WeatherService } from "../../backend/src/service";
 const NOW = new Date("2026-12-02T12:30:00Z");
 
 describe("version 1.0.4 and location permission", () => {
-  it("ships 1.0.4 build 8 (iPhone only) with a clear Finnish location reason", () => {
+  it("ships 1.0.4 build 12 (iPhone only) with a clear Finnish location reason", () => {
     expect(config.version).toBe("1.0.4");
     expect(brand.version).toBe("1.0.4");
-    expect(config.ios?.buildNumber).toBe("8");
+    expect(config.ios?.buildNumber).toBe("12");
     expect(config.ios?.supportsTablet).toBe(false);
-    expect(config.android?.versionCode).toBe(8);
+    expect(config.android?.versionCode).toBe(12);
     const reason = config.ios?.infoPlist?.NSLocationWhenInUseUsageDescription as string;
     expect(reason).toBe(`${brand.name} käyttää sijaintiasi näyttääkseen lähimmän paikkakunnan sääennusteen ja varoitukset.`);
     const plugin = (config.plugins ?? []).find((entry) => Array.isArray(entry) && entry[0] === "expo-location");

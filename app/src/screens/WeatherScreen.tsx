@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AboutCard } from "../components/AboutCard";
-import { LayoutAnimation, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, UIManager, View } from "react-native";
+import { Keyboard, LayoutAnimation, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, UIManager, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { isFavorite } from "../../../packages/weather-core/src/favorites";
 import { symbolLabelFi, type DailyForecast, type HourlyPoint, type WeatherSymbol } from "../../../packages/weather-core/src/types";
@@ -364,18 +364,20 @@ export function WeatherScreen({
         ) : null}
       </ScrollView>
 
-      <Modal visible={searching} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setSearching(false)} transparent={Platform.OS === "web"}>
+      <Modal visible={searching} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => { Keyboard.dismiss(); setSearching(false); }} transparent={Platform.OS === "web"}>
         <View style={[styles.sheet, { backgroundColor: theme.gradient[0], paddingTop: Platform.OS === "ios" ? 20 : insets.top + 12 }]}>
           <View style={styles.rowBetween}>
             <Text style={[styles.sheetTitle, { color: theme.primary }]}>{copy.search}</Text>
-            <Pressable testID="close-search" accessibilityRole="button" onPress={() => setSearching(false)} hitSlop={10}>
+            <Pressable testID="close-search" accessibilityRole="button" onPress={() => { Keyboard.dismiss(); setSearching(false); }} hitSlop={10}>
               <Text style={[styles.link, { color: theme.accent }]}>{copy.close}</Text>
             </Pressable>
           </View>
           <PlaceSearch
             autoFocus
+            active={searching}
             actionLabel={copy.open}
             onPick={(place) => {
+              Keyboard.dismiss();
               setSearching(false);
               onPick(place);
             }}

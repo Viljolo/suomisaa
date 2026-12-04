@@ -12,12 +12,15 @@ export function PlaceSearch({
   autoFocus = false,
   focusSignal = 0,
   actionLabel = copy.add,
+  active = true,
 }: {
   onPick: (place: Place) => void;
   autoFocus?: boolean;
   /** Bump to move keyboard focus into the field (e.g. from an "add" button). */
   focusSignal?: number;
   actionLabel?: string;
+  /** When this becomes false, blur the field and dismiss the keyboard. */
+  active?: boolean;
 }) {
   const theme = useTheme();
   const [query, setQuery] = useState("");
@@ -27,6 +30,12 @@ export function PlaceSearch({
   useEffect(() => {
     if (focusSignal > 0) input.current?.focus();
   }, [focusSignal]);
+  useEffect(() => {
+    if (!active) {
+      input.current?.blur();
+      Keyboard.dismiss();
+    }
+  }, [active]);
   const local = useMemo(() => searchPlaces(query, 8), [query]);
   const results = local.length ? local : remote;
 

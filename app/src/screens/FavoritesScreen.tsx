@@ -19,6 +19,7 @@ import { useBottomSpace } from "../layout";
 import { useTheme } from "../theme-context";
 
 export function FavoritesScreen({
+  active = true,
   current,
   favorites,
   dispatch,
@@ -26,6 +27,8 @@ export function FavoritesScreen({
   locating,
   onLocate,
 }: {
+  /** When false (user left this page), the search field blurs and the keyboard hides. */
+  active?: boolean;
   current: { name: string; subtitle?: string | null; lat: number; lon: number; kind: "here" | "picked" };
   favorites: FavoritesState;
   dispatch: (action: FavoritesAction) => void;
@@ -64,6 +67,7 @@ export function FavoritesScreen({
 
       <View style={styles.top}>
         <PlaceSearch
+          active={active}
           focusSignal={focusSignal}
           onPick={(place) => {
             dispatch({ type: "add", place, savedAt: new Date().toISOString() });
