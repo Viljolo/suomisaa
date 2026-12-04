@@ -2,10 +2,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AboutCard } from "../components/AboutCard";
 import { LayoutAnimation, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, UIManager, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { favoriteId } from "../../../packages/weather-core/src/favorites";
+import { isFavorite } from "../../../packages/weather-core/src/favorites";
 import { symbolLabelFi, type DailyForecast, type HourlyPoint, type WeatherSymbol } from "../../../packages/weather-core/src/types";
 import type { FavoritesState, FavoritesAction } from "../../../packages/weather-core/src/favorites";
 import type { Place } from "../../../packages/weather-core/src/places";
+import { hasPollen, pollenSummary } from "../../../packages/weather-core/src/pollen";
 import { isDark, sunTimes } from "../../../packages/weather-core/src/sun";
 import { getJson, useFixtures, type MarineResponse, type PollenResponse, type WeatherResponse } from "../api";
 import { compareSeries, dayRainRisk, dayRows, hourRows, threeHourSlots, type DayRow } from "../compare";
@@ -69,6 +70,8 @@ export function WeatherScreen({
   const [weather, setWeather] = useState<WeatherResponse | null>(null);
   const [marine, setMarine] = useState<MarineResponse | null>(null);
   const [pollen, setPollen] = useState<PollenResponse | null>(null);
+  // null = follow the data (open only when there is pollen); a tap overrides it for this place.
+  const [pollenToggled, setPollenToggled] = useState<boolean | null>(null);
   const [error, setError] = useState(false);
   const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
@@ -84,6 +87,7 @@ export function WeatherScreen({
   useEffect(() => {
     let cancelled = false;
     async function load() {
+      setPollenToggled(null);
       setLoading(true);
       setError(false);
       try {
@@ -123,7 +127,8 @@ export function WeatherScreen({
     if (weather) onSymbol(weather.current.symbol);
   }, [weather, onSymbol]);
 
-  const saved = favorites.items.some((item) => item.id === favoriteId(lat, lon));
+  const pollenOpen = pollenToggled ?? hasPollen(pollen);
+  const saved = isFavorite(favorites.items, { name: subtitle ? `${placeName}, ${subtitle}` : placeName, lat, lon });
   const series = useMemo(() => (weather ? compareSeries(weather) : null), [weather]);
   const hours = useMemo(() => (series ? hourRows(series, now, expanded ? 24 : 8) : []), [series, now, expanded]);
   const days = useMemo(() => (series ? dayRows(series, 10) : []), [series]);
@@ -302,16 +307,36 @@ export function WeatherScreen({
             </Pressable>
 
             <View testID="pollen-card">
-              <Glass>
-                <Text style={[styles.section, { color: theme.primary }]}>{copy.pollen}</Text>
-                {pollen ? <Text style={[styles.note, { color: theme.ink }]}>{pollen.note}</Text> : null}
-                {pollen?.types.map((type) => (
-                  <View key={type.id} style={styles.pollenRow}>
-                    <Text style={[styles.pollenName, { color: theme.ink }]}>{type.nameFi}</Text>
-                    <Text style={[styles.pollenLabel, { color: theme.muted }]}>{type.labelFi}</Text>
+              <Pressable
+                testID="pollen-toggle"
+                accessibilityRole="button"
+                accessibilityState={{ expanded: pollenOpen }}
+                accessibilityLabel={pollenSummary(pollen)}
+                onPress={() => {
+                  smooth();
+                  setPollenToggled(!pollenOpen);
+                }}
+              >
+                <Glass>
+                  <View style={styles.rowBetween}>
+                    <Text style={[styles.section, styles.pollenTitle, { color: theme.primary }]} numberOfLines={1}>
+                      {pollenSummary(pollen)}
+                    </Text>
+                    <ChevronIcon color={theme.muted} direction={pollenOpen ? "up" : "down"} />
                   </View>
-                ))}
-              </Glass>
+                  {pollenOpen ? (
+                    <View testID="pollen-body">
+                      {pollen ? <Text style={[styles.note, { color: theme.ink }]}>{pollen.note}</Text> : null}
+                      {pollen?.types.map((type) => (
+                        <View key={type.id} style={styles.pollenRow}>
+                          <Text style={[styles.pollenName, { color: theme.ink }]}>{type.nameFi}</Text>
+                          <Text style={[styles.pollenLabel, { color: theme.muted }]}>{type.labelFi}</Text>
+                        </View>
+                      ))}
+                    </View>
+                  ) : null}
+                </Glass>
+              </Pressable>
             </View>
 
             <Text style={[styles.attribution, { color: theme.muted }]}>
@@ -555,6 +580,7 @@ const styles = StyleSheet.create({
   metricLabel: { fontSize: 16 },
   metricValue: { fontSize: 16, fontWeight: "700" },
   note: { fontSize: 16, lineHeight: 22, marginTop: 8 },
+  pollenTitle: { flex: 1, flexShrink: 1, marginRight: 8 },
   pollenRow: { flexDirection: "row", justifyContent: "space-between", marginTop: 8 },
   pollenName: { fontSize: 17, fontWeight: "600" },
   pollenLabel: { fontSize: 16 },

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Keyboard, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { searchPlaces, type Place } from "../../../packages/weather-core/src/places";
 import { getJson, useFixtures } from "../api";
 import { copy } from "../copy";
@@ -59,6 +59,8 @@ export function PlaceSearch({
           autoCapitalize="none"
           autoFocus={autoFocus}
           returnKeyType="search"
+          blurOnSubmit
+          onSubmitEditing={() => Keyboard.dismiss()}
         />
       </View>
       {query.trim() && results.length === 0 ? <Text style={[styles.empty, { color: theme.ink }]}>{copy.noResults}</Text> : null}
@@ -70,6 +72,7 @@ export function PlaceSearch({
               testID={`place-result-${index}`}
               accessibilityRole="button"
               onPress={() => {
+                Keyboard.dismiss();
                 setQuery("");
                 setRemote([]);
                 onPick(place);

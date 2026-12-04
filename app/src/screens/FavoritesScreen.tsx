@@ -1,7 +1,7 @@
 import { AboutCard } from "../components/AboutCard";
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { favoriteId, type Favorite, type FavoritesAction, type FavoritesState } from "../../../packages/weather-core/src/favorites";
+import { Keyboard, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { isFavorite, type Favorite, type FavoritesAction, type FavoritesState } from "../../../packages/weather-core/src/favorites";
 import type { HourlyPoint } from "../../../packages/weather-core/src/types";
 import { isDark } from "../../../packages/weather-core/src/sun";
 import { getJson, useFixtures, type WeatherResponse } from "../api";
@@ -36,8 +36,8 @@ export function FavoritesScreen({
   const theme = useTheme();
   const bottomSpace = useBottomSpace();
   const [focusSignal, setFocusSignal] = useState(0);
-  const savedHere = favorites.items.some((item) => item.id === favoriteId(current.lat, current.lon));
   const currentLabel = current.subtitle ? `${current.name}, ${current.subtitle}` : current.name;
+  const savedHere = isFavorite(favorites.items, { name: currentLabel, lat: current.lat, lon: current.lon });
   const items = [...favorites.items].reverse();
 
   return (
@@ -45,6 +45,8 @@ export function FavoritesScreen({
       testID="screen-favorites"
       contentContainerStyle={[styles.content, { paddingBottom: bottomSpace }]}
       keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
+      onScrollBeginDrag={Keyboard.dismiss}
       stickyHeaderIndices={[2]}
       showsVerticalScrollIndicator={false}
     >

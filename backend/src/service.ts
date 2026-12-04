@@ -12,6 +12,7 @@ import {
   composeRadarFrames,
   FINLAND_GEO_BOUNDS,
   FINLAND_WEB_MERCATOR,
+  frameId,
   gridFromSamples,
   idleOpticalFlow,
   parseRadarComposite,
@@ -23,7 +24,7 @@ import {
 import { FMI_ATTRIBUTION, MET_ATTRIBUTION, type HourlyPoint } from "../../packages/weather-core/src/types";
 import { temperatureLegend, windArrow } from "../../packages/weather-core/src/wind";
 import { UpstreamCache } from "./cache";
-import { MAREOGRAPHS, SAMPLE_POINTS } from "./grid";
+import { MAREOGRAPHS, PRECIP_POINTS, SAMPLE_POINTS } from "./grid";
 
 export class UpstreamError extends Error {
   constructor(message = "upstream_unavailable") {
@@ -271,7 +272,28 @@ export class WeatherService {
     return { ...resolvePollen(primary, bulletin, now), attribution: [] };
   }
 
-  async radar(): Promise<Record<string, unknown>> {
+  /**
+   * Hourly precipitation forecast frames (FMI MEPS model, `PrecipitationAmount` mm/h) for the next
+   * hours, as grids. FMI does not publish radar nowcast (extrapolated radar) frames as open data, so
+   * this model forecast is what continues the radar timeline after the latest observation.
+   */
+  async radarForecast(hours = 3): Promise<{ frames: Array<{ id: string; time: string; kind: "forecast"; grid: PrecipGrid }>; source: string }> {
+    const now = this.now();
+    const timeline = this.precipTimeline ? await this.precipTimeline() : await this.loadPrecipTimeline(now);
+    const earliest = now.getTime() + 20 * 60 * 1000;
+    const frames = timeline
+      .filter((slot) => Date.parse(slot.time) >= earliest && slot.samples.length >= 3)
+      .slice(0, hours)
+      .map((slot) => ({
+        id: frameId("forecast", slot.time),
+        time: slot.time,
+        kind: "forecast" as const,
+        grid: gridFromSamples(slot.samples, 60, 80),
+      }));
+    return { frames, source: "FMI MEPS" };
+  }
+
+  async radar(options: { observedOnly?: boolean } = {}): Promise<Record<string, unknown>> {
     const now = this.now();
     const start = new Date(now.getTime() - 90 * 60 * 1000).toISOString();
     let observed: Array<{ time: string; sourceUrl: string }> = [];
@@ -281,7 +303,7 @@ export class WeatherService {
     } catch {
       observed = [];
     }
-    const timeline = this.precipTimeline ? await this.precipTimeline() : await this.loadPrecipTimeline(now);
+    const timeline = options.observedOnly ? [] : this.precipTimeline ? await this.precipTimeline() : await this.loadPrecipTimeline(now);
     const forecastGrids = timeline.map((slot) => ({
       time: slot.time,
       grid: gridFromSamples(slot.samples, 36, 48),
@@ -401,8 +423,8 @@ export class WeatherService {
   }
 
   private async loadPrecipTimeline(now: Date): Promise<PrecipTimeline[]> {
-    const end = new Date(now.getTime() + 6 * 3600_000).toISOString();
-    const parsed = await pool(SAMPLE_POINTS, 4, async (point) => {
+    const end = new Date(now.getTime() + 4 * 3600_000).toISOString();
+    const parsed = await pool(PRECIP_POINTS, 8, async (point) => {
       try {
         const xml = await this.xml(
           fmiUrl(MEPS, {

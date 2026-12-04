@@ -37,7 +37,7 @@ export function TabBar({ index, onPress }: { index: number; onPress: (next: numb
               style={[styles.tab, active ? { backgroundColor: theme.pillActive } : null]}
             >
               <TabIcon name={tab.icon} color={color} size={22} />
-              <Text numberOfLines={1} style={[styles.label, { color, fontWeight: active ? "800" : "600" }]}>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.label, { color, fontWeight: active ? "800" : "600" }]}>
                 {tab.label}
               </Text>
             </Pressable>
@@ -65,6 +65,6 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 6 },
     elevation: 8,
   },
-  tab: { flex: 1, alignItems: "center", justifyContent: "center", gap: 2, borderRadius: (TAB_BAR_HEIGHT - 10) / 2 },
+  tab: { flex: 1, minWidth: 0, paddingHorizontal: 2, alignItems: "center", justifyContent: "center", gap: 2, borderRadius: (TAB_BAR_HEIGHT - 10) / 2 },
   label: { fontSize: 12, letterSpacing: 0.1 },
 });

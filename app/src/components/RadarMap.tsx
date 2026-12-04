@@ -97,6 +97,11 @@ export function RadarMap({
     for (const id of Object.keys(style.sources ?? {})) if (id.startsWith(PREFIX)) map.removeSource(id);
     for (const frame of frames) {
       const id = `${PREFIX}${frame.id}`;
+      if (frame.cells) {
+        map.addSource(id, { type: "geojson", data: frame.cells as never });
+        map.addLayer({ id, type: "fill", source: id, paint: { "fill-color": ["get", "color"], "fill-opacity": 0, "fill-antialias": false } });
+        continue;
+      }
       if (frame.tileUrl) {
         map.addSource(id, { type: "raster", tiles: [frame.tileUrl], tileSize: 256, minzoom: 3, maxzoom: 10 });
       } else if (frame.imagePath) {
@@ -114,7 +119,9 @@ export function RadarMap({
     if (!map || !ready) return;
     for (const frame of frames) {
       const id = `${PREFIX}${frame.id}`;
-      if (map.getLayer(id)) map.setPaintProperty(id, "raster-opacity", frame.id === activeId ? 1 : 0);
+      if (!map.getLayer(id)) continue;
+      if (frame.cells) map.setPaintProperty(id, "fill-opacity", frame.id === activeId ? 0.62 : 0);
+      else map.setPaintProperty(id, "raster-opacity", frame.id === activeId ? 1 : 0);
     }
   }, [activeId, frameKey, ready]);
 

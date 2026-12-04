@@ -1,5 +1,5 @@
 import { WeatherService } from "../../backend/src/service";
-import { radarTileUrl } from "../../packages/weather-core/src/radar";
+import { gridToCells, radarTileUrl } from "../../packages/weather-core/src/radar";
 
 /**
  * On-device data pipeline.
@@ -76,7 +76,8 @@ export async function localGetJson(path: string, svc: WeatherService = shared())
     case "/api/v1/places":
       return svc.places(query.get("q") ?? "");
     case "/api/v1/radar": {
-      const radar = (await svc.radar()) as { frames: Array<{ id: string; time: string; kind: string; imagePath: string }> };
+      // Observed frames only: the forecast frames come from /api/v1/radar/forecast so this answers fast.
+      const radar = (await svc.radar({ observedOnly: true })) as { frames: Array<{ id: string; time: string; kind: string; imagePath: string }> };
       // Observed radar frames are plain PNGs on FMI's public WMS, so the map loads them directly.
       // Model-rendered frames only exist on a backend and are left out on the device.
       const frames = radar.frames.flatMap((frame) => {
@@ -84,6 +85,12 @@ export async function localGetJson(path: string, svc: WeatherService = shared())
         return record?.sourceUrl ? [{ ...frame, imagePath: record.sourceUrl, tileUrl: radarTileUrl(frame.time) }] : [];
       });
       return { ...radar, frames };
+    }
+    case "/api/v1/radar/forecast": {
+      // Hourly FMI MEPS precipitation grids, drawn on the map as coloured cells (no PNG needed on device).
+      const forecast = await svc.radarForecast();
+      const frames = forecast.frames.map(({ grid, ...frame }) => ({ ...frame, imagePath: "", cells: gridToCells(grid) }));
+      return { frames, source: forecast.source };
     }
     default:
       throw new Error("not_found");

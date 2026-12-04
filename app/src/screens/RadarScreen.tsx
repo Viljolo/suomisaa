@@ -1,6 +1,6 @@
 import { BlurView } from "expo-blur";
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { getJson, useFixtures, type RadarResponse } from "../api";
 import { fixtureRadar } from "../fixtures";
 import { copy } from "../copy";
@@ -44,6 +44,7 @@ export function RadarScreen({
   const [loading, setLoading] = useState(true);
   const [trackWidth, setTrackWidth] = useState(1);
   const [attempt, setAttempt] = useState(0);
+  const { width: screenWidth } = useWindowDimensions();
 
   useEffect(() => {
     let cancelled = false;
@@ -57,6 +58,19 @@ export function RadarScreen({
           const firstForecast = next.frames.findIndex((frame) => frame.kind !== "observed");
           // Start on the latest observation; if the list has no forecast frames, that is the last frame.
           setIndex(firstForecast > 0 ? firstForecast - 1 : Math.max(0, next.frames.length - 1));
+          setLoading(false);
+        }
+        // The observed frames are on screen now. The model forecast (a few dozen small requests) follows
+        // and extends the timeline; if it fails the radar simply stays observation-only.
+        if (!useFixtures && !next.frames.some((frame) => frame.kind !== "observed")) {
+          try {
+            const extra = await getJson<{ frames: RadarResponse["frames"] }>("/api/v1/radar/forecast");
+            if (!cancelled && extra.frames.length) {
+              setRadar((current) => (current ? { ...current, frames: [...current.frames, ...extra.frames] } : current));
+            }
+          } catch {
+            /* observation-only */
+          }
         }
       } catch {
         if (!cancelled) setError(true);
@@ -95,11 +109,12 @@ export function RadarScreen({
       <RadarMap frames={frames} index={index} lat={lat} lon={lon} recenterKey={recenterKey} />
 
       <View pointerEvents="box-none" style={styles.top}>
+        <View pointerEvents="none" style={styles.legendRow}>
         <View
           testID="radar-legend"
           accessibilityRole="text"
           accessibilityLabel={`${copy.legendRainUnit}: ${RAIN_LEGEND.map((item) => item.label).join(", ")}`}
-          style={[styles.legendBar, { backgroundColor: theme.pill, borderColor: theme.pillBorder }]}
+          style={[styles.legendBar, { backgroundColor: theme.pill, borderColor: theme.pillBorder, maxWidth: Math.max(240, screenWidth - 24) }]}
         >
           <Text style={[styles.legendUnit, { color: theme.ink }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
             {copy.legendRainUnit}
@@ -112,6 +127,7 @@ export function RadarScreen({
               </Text>
             </View>
           ))}
+        </View>
         </View>
         <View pointerEvents="box-none" style={styles.topRight}>
           <PillCluster>
@@ -153,10 +169,15 @@ export function RadarScreen({
           <View style={styles.controlsBody}>
             <View style={styles.timeRow}>
               <Text style={[styles.time, { color: theme.ink }]}>{frame ? `${dayPrefix}${hourLabel(frame.time)}` : "–"}</Text>
-              <Text style={[styles.kind, { color: frame?.kind === "observed" ? theme.muted : theme.accent }]}>
+              <Text testID="radar-kind" style={[styles.kind, { color: frame?.kind === "observed" ? theme.muted : theme.accent }]}>
                 {frame ? KIND_LABEL[frame.kind] : copy.tabs.radar}
               </Text>
             </View>
+            {frame && frame.kind !== "observed" ? (
+              <Text testID="radar-forecast-note" style={[styles.forecastNote, { color: theme.muted }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                {copy.forecastNote}
+              </Text>
+            ) : null}
             <View
               testID="radar-slider"
               style={styles.track}
@@ -167,20 +188,25 @@ export function RadarScreen({
               onResponderGrant={(event) => scrub(event.nativeEvent.locationX)}
               onResponderMove={(event) => scrub(event.nativeEvent.locationX)}
             >
-              {(frames.length ? frames : [null]).map((item, frameIndex) => (
-                <View
-                  key={item?.id ?? "empty"}
-                  pointerEvents="none"
-                  style={[
-                    styles.segment,
-                    {
-                      backgroundColor:
-                        item && frameIndex <= index ? (item.kind === "observed" ? theme.primary : theme.accent) : theme.track,
-                      opacity: item && item.kind !== "observed" && frameIndex <= index ? 0.75 : 1,
-                    },
-                  ]}
-                />
-              ))}
+              {(frames.length ? frames : [null]).map((item, frameIndex) => {
+                const isForecast = !!item && item.kind !== "observed";
+                const startsForecast = isForecast && frames[frameIndex - 1]?.kind === "observed";
+                const reached = !!item && frameIndex <= index;
+                return (
+                  <View
+                    key={item?.id ?? "empty"}
+                    testID={isForecast ? "radar-segment-forecast" : undefined}
+                    pointerEvents="none"
+                    style={[
+                      styles.segment,
+                      startsForecast ? styles.segmentGap : null,
+                      isForecast
+                        ? { borderWidth: 1.5, borderColor: theme.accent, backgroundColor: reached ? theme.accent : "transparent" }
+                        : { backgroundColor: reached ? theme.primary : theme.track },
+                    ]}
+                  />
+                );
+              })}
             </View>
           </View>
         </BlurView>
@@ -192,8 +218,10 @@ export function RadarScreen({
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   top: { position: "absolute", top: 8, left: 0, right: 0, gap: 10 },
+  // Centered row; the pill inside only grows as wide as its content (never a full-width bar).
+  legendRow: { alignItems: "center", paddingHorizontal: 12 },
   legendBar: {
-    marginHorizontal: 12,
+    alignSelf: "center",
     flexDirection: "row",
     alignItems: "center",
     borderRadius: 999,
@@ -232,4 +260,6 @@ const styles = StyleSheet.create({
   kind: { fontSize: 13, fontWeight: "800", letterSpacing: 0.4, textTransform: "uppercase" },
   track: { flexDirection: "row", gap: 3, height: 22, alignItems: "center" },
   segment: { flex: 1, height: 8, borderRadius: 4 },
+  forecastNote: { fontSize: 11.5, fontWeight: "600", marginTop: -2 },
+  segmentGap: { marginLeft: 6 },
 });

@@ -1,6 +1,7 @@
 import { Platform } from "react-native";
 import { localGetJson } from "./localApi";
 import { brand } from "../../packages/weather-core/src/brand";
+import type { PrecipCells } from "../../packages/weather-core/src/radar";
 import type { DailyForecast, HourlyPoint, PollenReading } from "../../packages/weather-core/src/types";
 
 const configured = process.env.EXPO_PUBLIC_API_BASE;
@@ -82,6 +83,8 @@ export interface RadarFrame {
   imagePath: string;
   /** Tiled WMS template (`{bbox-epsg-3857}`) for observed FMI radar frames. */
   tileUrl?: string;
+  /** Model forecast frames: precipitation drawn as coloured map polygons (on-device, no image). */
+  cells?: PrecipCells;
 }
 
 export interface WindPoint {

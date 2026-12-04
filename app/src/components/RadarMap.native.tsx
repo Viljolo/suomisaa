@@ -1,4 +1,4 @@
-import { Camera, ImageSource, Layer, Map, RasterSource, ViewAnnotation, type CameraRef } from "@maplibre/maplibre-react-native";
+import { Camera, GeoJSONSource, ImageSource, Layer, Map, RasterSource, ViewAnnotation, type CameraRef } from "@maplibre/maplibre-react-native";
 import { useEffect, useRef } from "react";
 import { StyleSheet, View } from "react-native";
 import { FINLAND_GEO_BOUNDS } from "../../../packages/weather-core/src/radar";
@@ -46,7 +46,15 @@ export function RadarMap({
       >
         <Camera ref={camera} initialViewState={{ center: [lon, lat], zoom: 7 }} />
         {frames.map((frame) =>
-          frame.tileUrl ? (
+          frame.cells ? (
+            <GeoJSONSource key={frame.id} id={`radar-${frame.id}`} data={frame.cells as never}>
+              <Layer
+                id={`radar-layer-${frame.id}`}
+                type="fill"
+                paint={{ "fill-color": ["get", "color"], "fill-opacity": frame.id === active?.id ? 0.62 : 0, "fill-antialias": false }}
+              />
+            </GeoJSONSource>
+          ) : frame.tileUrl ? (
             <RasterSource key={frame.id} id={`radar-${frame.id}`} tiles={[frame.tileUrl]} tileSize={256} minzoom={3} maxzoom={10}>
               <Layer
                 id={`radar-layer-${frame.id}`}

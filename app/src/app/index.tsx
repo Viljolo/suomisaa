@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState, useEffect } from "react";
-import { Alert, Animated, Linking, PanResponder, Platform, StyleSheet, useColorScheme, View, type HostInstance } from "react-native";
+import { Alert, Animated, Keyboard, Linking, PanResponder, Platform, StyleSheet, useColorScheme, View, type HostInstance } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { StatusBar } from "expo-status-bar";
@@ -118,9 +118,19 @@ export default function Home() {
     }),
   ).current;
 
+  // Storage is read once; until then nothing is written back, so an early tap can never wipe the saved list.
+  const [favoritesReady, setFavoritesReady] = useState(false);
   useEffect(() => {
-    loadFavorites(AsyncStorage).then(setFavorites).catch(() => undefined);
+    loadFavorites(AsyncStorage)
+      .then((stored) => {
+        setFavorites((current) => favoritesReducer(current, { type: "hydrate", state: stored }));
+        setFavoritesReady(true);
+      })
+      .catch(() => undefined); // storage unreadable: keep what is saved on disk, do not overwrite it this session
   }, []);
+  useEffect(() => {
+    if (favoritesReady) saveFavorites(AsyncStorage, favorites).catch(() => undefined);
+  }, [favorites, favoritesReady]);
 
   // Polite App Store review prompt: count this launch, and ask (rarely) only after weather loaded cleanly.
   const reviewChecked = useRef(false);
@@ -199,14 +209,11 @@ export default function Home() {
   }
 
   function dispatch(action: FavoritesAction) {
-    setFavorites((current) => {
-      const next = favoritesReducer(current, action);
-      saveFavorites(AsyncStorage, next).catch(() => undefined);
-      return next;
-    });
+    setFavorites((current) => favoritesReducer(current, action));
   }
 
   function go(next: number) {
+    Keyboard.dismiss();
     goRef.current(next);
   }
 
@@ -228,7 +235,7 @@ export default function Home() {
   // Light and dark follow the system setting.
   const theme = skyTheme(symbol, scheme === "dark");
   // Above the radar play/time controls (they sit TAB_BAR_HEIGHT + 10 above the tab bar, ~76 pt tall).
-  const edgeBottom = tabBottom + TAB_BAR_HEIGHT + 96;
+  const edgeBottom = tabBottom + TAB_BAR_HEIGHT + 112;
   const pageStyle = { width: page.width, height: page.height, overflow: "hidden" as const };
 
   return (

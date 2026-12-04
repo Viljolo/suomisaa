@@ -110,3 +110,20 @@ export function resolvePollen(
     source: "none",
   };
 }
+
+/** True when at least one pollen type is currently at "vähän" or higher. */
+export function hasPollen(reading: Pick<PollenReading, "types"> | null | undefined): boolean {
+  return !!reading?.types.some((type) => type.level != null && type.level >= 1);
+}
+
+/** Compact accordion header text, e.g. "Siitepöly: ei siitepölyä" or "Siitepöly: koivu runsaasti". */
+export function pollenSummary(reading: Pick<PollenReading, "types"> | null | undefined): string {
+  if (!reading) return "Siitepöly: ei tietoa";
+  const present = reading.types
+    .filter((type) => type.level != null && type.level >= 1)
+    .sort((a, b) => (b.level ?? 0) - (a.level ?? 0));
+  if (present.length === 0) return "Siitepöly: ei siitepölyä";
+  const top = present[0];
+  const more = present.length > 1 ? ` +${present.length - 1}` : "";
+  return `Siitepöly: ${top.nameFi.toLowerCase()} ${top.labelFi.toLowerCase()}${more}`;
+}

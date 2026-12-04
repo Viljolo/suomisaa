@@ -10,16 +10,17 @@ import { sunTimes, isDark } from "../../packages/weather-core/src/sun";
 import { parseMetNorway } from "../../packages/weather-core/src/met";
 import { RAIN_CLASSES, radarSld, radarTileUrl } from "../../packages/weather-core/src/radar";
 import { createLocalService, localGetJson } from "./localApi";
+import { WeatherService } from "../../backend/src/service";
 
 const NOW = new Date("2026-12-02T12:30:00Z");
 
 describe("version 1.0.4 and location permission", () => {
-  it("ships 1.0.4 build 7 (iPhone only) with a clear Finnish location reason", () => {
+  it("ships 1.0.4 build 8 (iPhone only) with a clear Finnish location reason", () => {
     expect(config.version).toBe("1.0.4");
     expect(brand.version).toBe("1.0.4");
-    expect(config.ios?.buildNumber).toBe("7");
+    expect(config.ios?.buildNumber).toBe("8");
     expect(config.ios?.supportsTablet).toBe(false);
-    expect(config.android?.versionCode).toBe(7);
+    expect(config.android?.versionCode).toBe(8);
     const reason = config.ios?.infoPlist?.NSLocationWhenInUseUsageDescription as string;
     expect(reason).toBe(`${brand.name} käyttää sijaintiasi näyttääkseen lähimmän paikkakunnan sääennusteen ja varoitukset.`);
     const plugin = (config.plugins ?? []).find((entry) => Array.isArray(entry) && entry[0] === "expo-location");
@@ -152,5 +153,57 @@ describe("rain radar overlay (1.0.3)", () => {
     // Compact labels plus the unit must fit one 375 pt iPhone row without a horizontal scroll.
     expect([copy.legendRainUnit, ...copy.legendRain].join(" ").length).toBeLessThan(36);
     expect(copy.legendRain.every((label) => !label.includes("mm"))).toBe(true);
+  });
+});
+
+describe("radar forecast on device (build 8)", () => {
+  const slot = (iso: string, value: number) => ({
+    time: iso,
+    samples: [
+      { lat: 60.2, lon: 25, value },
+      { lat: 62, lon: 25, value: 0 },
+      { lat: 64, lon: 26, value: 0 },
+      { lat: 66, lon: 27, value: 0 },
+    ],
+  });
+  const timeline = [
+    slot("2026-12-02T12:00:00Z", 5), // already past: skipped
+    slot("2026-12-02T13:00:00Z", 2),
+    slot("2026-12-02T14:00:00Z", 1),
+    slot("2026-12-02T15:00:00Z", 0.5),
+    slot("2026-12-02T16:00:00Z", 0.2),
+  ];
+  const offline = (async () => new Response("{}", { status: 200 })) as unknown as typeof fetch;
+
+  it("adds the next hours as forecast frames with map cells, after the observed ones", async () => {
+    const svc = new WeatherService({ fetchImpl: offline, now: () => NOW, env: {}, precipTimeline: async () => timeline });
+    const radar = (await localGetJson("/api/v1/radar/forecast", svc)) as {
+      frames: Array<{ kind: string; time: string; cells: { features: unknown[] } }>;
+      source: string;
+    };
+    expect(radar.frames.map((frame) => frame.time)).toEqual(["2026-12-02T13:00:00Z", "2026-12-02T14:00:00Z", "2026-12-02T15:00:00Z"]);
+    expect(radar.frames.every((frame) => frame.kind === "forecast")).toBe(true);
+    expect(radar.frames[0].cells.features.length).toBeGreaterThan(0);
+    expect(radar.source).toBe("FMI MEPS");
+  });
+
+  it("answers the observed radar without waiting for the forecast model", async () => {
+    const { RADAR_XML } = await import("../../packages/weather-core/test/fixtures");
+    const svc = new WeatherService({
+      fetchImpl: (async (url: string) => new Response(String(url).includes("radar") ? RADAR_XML : "{}", { status: 200 })) as unknown as typeof fetch,
+      now: () => NOW,
+      env: {},
+      precipTimeline: async () => {
+        throw new Error("forecast must not be requested for the observed call");
+      },
+    });
+    const radar = (await localGetJson("/api/v1/radar", svc)) as { frames: Array<{ kind: string }> };
+    expect(radar.frames.length).toBeGreaterThan(0);
+    expect(radar.frames.every((frame) => frame.kind === "observed")).toBe(true);
+  });
+
+  it("labels the switch HAVAINTO -> ENNUSTE", () => {
+    expect(copy.observed.toUpperCase()).toBe("HAVAINTO");
+    expect(copy.forecast.toUpperCase()).toBe("ENNUSTE");
   });
 });

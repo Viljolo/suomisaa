@@ -191,3 +191,56 @@ export function gridFromSamples(
     values: interpolateGrid(samples, { ...bounds, width, height }),
   };
 }
+
+/** Hex colour of the rain class for a rainfall rate, or null when it is dry (same limits as `precipColor`). */
+export function precipClassColor(mmPerHour: number): string | null {
+  if (!(mmPerHour >= 0.05)) return null;
+  if (mmPerHour < 0.1) return RAIN_CLASSES[0].color;
+  if (mmPerHour < 1) return RAIN_CLASSES[1].color;
+  if (mmPerHour < 10) return RAIN_CLASSES[2].color;
+  if (mmPerHour < 25) return RAIN_CLASSES[3].color;
+  return RAIN_CLASSES[4].color;
+}
+
+export interface PrecipCells {
+  type: "FeatureCollection";
+  features: Array<{
+    type: "Feature";
+    properties: { color: string };
+    geometry: { type: "Polygon"; coordinates: number[][][] };
+  }>;
+}
+
+/**
+ * Turns a model precipitation grid into map polygons (one rectangle per horizontal run of equally
+ * coloured cells), so forecast frames can be drawn on-device without rendering any PNG.
+ */
+export function gridToCells(grid: PrecipGrid): PrecipCells {
+  const { width, height, bounds, values } = grid;
+  const dLon = (bounds.east - bounds.west) / width;
+  const dLat = (bounds.north - bounds.south) / height;
+  const features: PrecipCells["features"] = [];
+  for (let y = 0; y < height; y += 1) {
+    let x = 0;
+    while (x < width) {
+      const color = precipClassColor(values[y * width + x] ?? 0);
+      if (!color) {
+        x += 1;
+        continue;
+      }
+      let end = x + 1;
+      while (end < width && precipClassColor(values[y * width + end] ?? 0) === color) end += 1;
+      const west = bounds.west + x * dLon;
+      const east = bounds.west + end * dLon;
+      const north = bounds.north - y * dLat;
+      const south = north - dLat;
+      features.push({
+        type: "Feature",
+        properties: { color },
+        geometry: { type: "Polygon", coordinates: [[[west, north], [east, north], [east, south], [west, south], [west, north]]] },
+      });
+      x = end;
+    }
+  }
+  return { type: "FeatureCollection", features };
+}
