@@ -10,16 +10,16 @@ import { hasPollen, pollenSummary } from "../../../packages/weather-core/src/pol
 import { isDark, nextSunrise, sunTimes } from "../../../packages/weather-core/src/sun";
 import { getJson, useFixtures, type MarineResponse, type PollenResponse, type SnowResponse, type WeatherResponse } from "../api";
 import { compareSeries, dayRainRisk, dayRows, hourRows, threeHourSlots, type DayRow } from "../compare";
-import { fixtureMarine, fixturePollen, fixtureWeather } from "../fixtures";
+import { fixtureMarine, fixturePollen, fixtureSnow, fixtureWeather } from "../fixtures";
 import { copy } from "../copy";
-import { dayLabel, hourLabel, nextSunriseLabel, snowDepthLabel, mmShort, ms, pct, signedTemp, temp, tempPrecise, uvLabel } from "../format";
+import { dayLabel, hourLabel, nextSunriseLabel, snowDepthLabel, snowStationLine, mmShort, ms, pct, signedTemp, temp, tempPrecise, uvLabel } from "../format";
 import { Glass } from "../components/Glass";
 import { ChevronIcon, HeartIcon, LocateIcon, SearchIcon, SunLineIcon } from "../components/Icons";
-import { PillCluster, PillIconButton } from "../components/PillButton";
 import { PlaceSearch } from "../components/PlaceSearch";
 import { WeatherIcon } from "../components/WeatherIcon";
 import { WindBadge } from "../components/WindBadge";
-import { useBottomSpace } from "../layout";
+import { RightRail } from "../components/RightRail";
+import { RIGHT_RAIL_WIDTH, useBottomSpace, useRightRailBottom } from "../layout";
 import { useTheme } from "../theme-context";
 
 if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {
@@ -62,6 +62,7 @@ export function WeatherScreen({
 }) {
   const theme = useTheme();
   const bottomSpace = useBottomSpace();
+  const railBottom = useRightRailBottom();
   const insets = useSafeAreaInsets();
   const [expanded, setExpanded] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
@@ -73,6 +74,7 @@ export function WeatherScreen({
   const [snow, setSnow] = useState<SnowResponse | null>(null);
   // null = follow the data (open only when there is pollen); a tap overrides it for this place.
   const [pollenToggled, setPollenToggled] = useState<boolean | null>(null);
+  const [snowToggled, setSnowToggled] = useState<boolean | null>(null);
   const [error, setError] = useState(false);
   const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
@@ -97,7 +99,7 @@ export function WeatherScreen({
             setWeather(fixtureWeather);
             setMarine(fixtureMarine);
             setPollen(fixturePollen);
-            setSnow(null);
+            setSnow(fixtureSnow);
           }
           return;
         }
@@ -132,13 +134,15 @@ export function WeatherScreen({
   }, [weather, onSymbol]);
 
   const pollenOpen = pollenToggled ?? hasPollen(pollen);
+  const snowTitle = snowDepthLabel(snow?.depthCm, now);
+  const snowMeta = snowStationLine(snow?.stationName, snow?.distanceKm, snow?.observedAt);
+  const snowOpen = snowToggled ?? Boolean(snow && snow.depthCm && snow.depthCm > 0);
   const saved = isFavorite(favorites.items, { name: subtitle ? `${placeName}, ${subtitle}` : placeName, lat, lon });
   const series = useMemo(() => (weather ? compareSeries(weather) : null), [weather]);
   const hours = useMemo(() => (series ? hourRows(series, now, expanded ? 24 : 8) : []), [series, now, expanded]);
   const days = useMemo(() => (series ? dayRows(series, 10) : []), [series]);
   const sun = sunTimes(now, lat, lon);
   const returning = sun.state === "polar-night" ? nextSunrise(now, lat, lon) : null;
-  const snowLine = snowDepthLabel(snow?.depthCm, now);
   const nowLabel = hourLabel(now.toISOString());
   const dark = (time: string) => isDark(new Date(time), lat, lon);
 
@@ -146,7 +150,7 @@ export function WeatherScreen({
     <View style={styles.fill}>
       <ScrollView
         testID="screen-weather"
-        contentContainerStyle={[styles.content, { paddingBottom: bottomSpace }]}
+        contentContainerStyle={[styles.content, { paddingBottom: bottomSpace, paddingRight: 14 + RIGHT_RAIL_WIDTH - 16 }]}
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.header}>
@@ -173,33 +177,7 @@ export function WeatherScreen({
                 {nextSunriseLabel(returning.iso)}
               </Text>
             ) : null}
-            {snowLine ? (
-              <Text testID="snow-depth" style={[styles.sunNext, { color: theme.muted }]}>
-                {snowLine}
-              </Text>
-            ) : null}
           </View>
-          <PillCluster>
-            <PillIconButton testID="open-search" label={copy.search} onPress={() => setSearching(true)}>
-              <SearchIcon color={theme.ink} />
-            </PillIconButton>
-            <PillIconButton testID="locate" label={locating ? copy.locating : copy.locate} busy={locating} onPress={onLocate}>
-              <LocateIcon color={theme.ink} />
-            </PillIconButton>
-            <PillIconButton
-              testID="favorite-toggle"
-              label={saved ? copy.removeFavorite : copy.saveFavorite}
-              onPress={() =>
-                onToggleFavorite({
-                  type: "toggle",
-                  place: { name: subtitle ? `${placeName}, ${subtitle}` : placeName, lat, lon },
-                  savedAt: new Date().toISOString(),
-                })
-              }
-            >
-              <HeartIcon color={saved ? theme.heart : theme.ink} filled={saved} />
-            </PillIconButton>
-          </PillCluster>
         </View>
         {notice ? <Text style={[styles.notice, { color: theme.ink }]}>{notice}</Text> : null}
 
@@ -355,6 +333,43 @@ export function WeatherScreen({
               </Pressable>
             </View>
 
+
+            {snowTitle ? (
+              <View testID="snow-card">
+                <Pressable
+                  testID="snow-toggle"
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: snowOpen }}
+                  accessibilityLabel={snowTitle}
+                  onPress={() => {
+                    smooth();
+                    setSnowToggled(!snowOpen);
+                  }}
+                >
+                  <Glass>
+                    <View style={styles.rowBetween}>
+                      <Text style={[styles.section, styles.pollenTitle, { color: theme.primary }]} numberOfLines={1}>
+                        {snowTitle}
+                      </Text>
+                      <ChevronIcon color={theme.muted} direction={snowOpen ? "up" : "down"} />
+                    </View>
+                    {snowOpen ? (
+                      <View testID="snow-body">
+                        {!(snow && snow.depthCm && snow.depthCm > 0) ? (
+                          <Text style={[styles.note, { color: theme.ink }]}>{copy.noSnow}</Text>
+                        ) : null}
+                        {snowMeta ? (
+                          <Text testID="snow-depth" style={[styles.note, { color: theme.ink }]}>
+                            {snowMeta}
+                          </Text>
+                        ) : null}
+                      </View>
+                    ) : null}
+                  </Glass>
+                </Pressable>
+              </View>
+            ) : null}
+
             <Text style={[styles.attribution, { color: theme.muted }]}>
               {copy.sources}: {weather.attribution.map((item) => `${item.name} (${item.license})`).join(" · ")}
             </Text>
@@ -364,7 +379,28 @@ export function WeatherScreen({
         ) : null}
       </ScrollView>
 
-      <Modal visible={searching} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => { Keyboard.dismiss(); setSearching(false); }} transparent={Platform.OS === "web"}>
+      <RightRail
+        bottom={railBottom}
+        actions={[
+          { id: "haku", testID: "open-search", label: copy.searchShort, icon: <SearchIcon color={theme.ink} />, onPress: () => setSearching(true) },
+          { id: "paikanna", testID: "locate", label: copy.locate, accessibilityLabel: locating ? copy.locating : copy.locate, busy: locating, icon: <LocateIcon color={theme.ink} />, onPress: onLocate },
+          {
+            id: "tykkaa",
+            testID: "favorite-toggle",
+            label: copy.like,
+            accessibilityLabel: saved ? copy.removeFavorite : copy.saveFavorite,
+            icon: <HeartIcon color={saved ? theme.heart : theme.ink} filled={saved} />,
+            onPress: () =>
+              onToggleFavorite({
+                type: "toggle",
+                place: { name: subtitle ? `${placeName}, ${subtitle}` : placeName, lat, lon },
+                savedAt: new Date().toISOString(),
+              }),
+          },
+        ]}
+      />
+
+            <Modal visible={searching} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => { Keyboard.dismiss(); setSearching(false); }} transparent={Platform.OS === "web"}>
         <View style={[styles.sheet, { backgroundColor: theme.gradient[0], paddingTop: Platform.OS === "ios" ? 20 : insets.top + 12 }]}>
           <View style={styles.rowBetween}>
             <Text style={[styles.sheetTitle, { color: theme.primary }]}>{copy.search}</Text>

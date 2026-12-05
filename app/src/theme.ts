@@ -46,6 +46,15 @@ export interface SkyTheme {
   pillBorder: string;
   /** Active tab pill highlight. */
   pillActive: string;
+  /** Floating tab bar surface — stronger than generic pills so it lifts off the sky. */
+  tabBar: string;
+  tabBarBorder: string;
+  tabBarActive: string;
+  /** Inactive tab label/icon; stronger than `muted` for AA on the frosted bar. */
+  tabMuted: string;
+  /** Right-rail icon button surface. */
+  rail: string;
+  railBorder: string;
   /** Calm "all good" green for empty warning state. */
   good: string;
   /** Heart / favourite colour. */
@@ -72,6 +81,12 @@ function dayTheme(gradient: [string, string, string]): SkyTheme {
     pill: "rgba(255,255,255,0.82)",
     pillBorder: "rgba(15,30,54,0.10)",
     pillActive: "rgba(0,53,128,0.10)",
+    tabBar: "rgba(255,255,255,0.94)",
+    tabBarBorder: "rgba(15,30,54,0.22)",
+    tabBarActive: "rgba(0,53,128,0.16)",
+    tabMuted: "#3A4D66",
+    rail: "rgba(255,255,255,0.94)",
+    railBorder: "rgba(15,30,54,0.22)",
     good: "#1E9E5A",
     heart: "#E5484D",
     night: false,
@@ -97,6 +112,12 @@ function nightTheme(gradient: [string, string, string]): SkyTheme {
     pill: "rgba(16,34,62,0.90)",
     pillBorder: "rgba(255,255,255,0.14)",
     pillActive: "rgba(255,255,255,0.14)",
+    tabBar: "rgba(24,44,76,0.94)",
+    tabBarBorder: "rgba(220,230,245,0.42)",
+    tabBarActive: "rgba(255,255,255,0.22)",
+    tabMuted: "#C5D2E6",
+    rail: "rgba(24,44,76,0.94)",
+    railBorder: "rgba(220,230,245,0.42)",
     good: "#3DD68C",
     heart: "#FF6B6F",
     night: true,

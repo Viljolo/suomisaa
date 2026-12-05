@@ -153,6 +153,8 @@ export interface SnowDepth {
   observedAt: string;
   /** Distance from the requested place to the observing station. */
   distanceKm: number;
+  /** Station name when the observation XML includes one. */
+  stationName?: string | null;
 }
 
 const OBS_ELEMENT =

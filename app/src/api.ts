@@ -111,6 +111,8 @@ export interface SnowResponse {
   observedAt: string | null;
   distanceKm: number | null;
   source: string;
+  /** Nearest FMI station name, when known. */
+  stationName?: string | null;
 }
 
 export type PollenResponse = PollenReading;

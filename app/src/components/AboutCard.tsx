@@ -5,7 +5,7 @@ import { Alert, Linking, Platform, Pressable, StyleSheet, Text, View } from "rea
 import brand from "../../../brand.config.json";
 import { copy } from "../copy";
 import { APP_STORE_REVIEW_URL, FEEDBACK_EMAIL, feedbackMailto } from "../feedback";
-import { useTheme } from "../theme-context";
+import { useTheme, useThemeMode, type ThemeMode } from "../theme-context";
 import { ChevronIcon } from "./Icons";
 import { Glass } from "./Glass";
 
@@ -63,7 +63,43 @@ export async function rateApp() {
   }
 }
 
-/** "Tietoja ja palaute": feedback by email and a manual App Store rating row. */
+const THEME_OPTIONS: Array<{ id: ThemeMode; testID: string; label: string }> = [
+  { id: "auto", testID: "theme-auto", label: copy.themeAuto },
+  { id: "light", testID: "theme-light", label: copy.themeLight },
+  { id: "dark", testID: "theme-dark", label: copy.themeDark },
+];
+
+function ThemePicker() {
+  const theme = useTheme();
+  const { mode, setMode } = useThemeMode();
+  return (
+    <View testID="theme-picker" style={styles.themeBlock}>
+      <Text style={[styles.themeLabel, { color: theme.primary }]}>{copy.theme}</Text>
+      <View style={[styles.segment, { backgroundColor: theme.track, borderColor: theme.pillBorder }]}>
+        {THEME_OPTIONS.map((option) => {
+          const selected = mode === option.id;
+          return (
+            <Pressable
+              key={option.id}
+              testID={option.testID}
+              accessibilityRole="button"
+              accessibilityState={{ selected }}
+              accessibilityLabel={option.label}
+              onPress={() => setMode(option.id)}
+              style={[styles.segmentItem, selected ? { backgroundColor: theme.surface, borderColor: theme.pillBorder } : null]}
+            >
+              <Text style={[styles.segmentText, { color: selected ? theme.primary : theme.ink, fontWeight: selected ? "800" : "600" }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.55}>
+                {option.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+/** "Tietoja ja palaute": theme, feedback by email and a manual App Store rating row. */
 export function AboutCard() {
   const theme = useTheme();
   const { version, build } = appVersion();
@@ -73,6 +109,7 @@ export function AboutCard() {
   ];
   return (
     <Glass style={styles.card}>
+      <ThemePicker />
       <Text style={[styles.title, { color: theme.primary }]}>{copy.aboutTitle}</Text>
       {rows.map((row, index) => (
         <Pressable
@@ -103,4 +140,9 @@ const styles = StyleSheet.create({
   label: { fontSize: 17, fontWeight: "600", flex: 1 },
   footer: { marginTop: 6 },
   version: { fontSize: 14 },
+  themeBlock: { gap: 8, marginBottom: 10 },
+  themeLabel: { fontSize: 18, fontWeight: "700" },
+  segment: { flexDirection: "row", borderRadius: 14, borderWidth: 1, padding: 3, gap: 3 },
+  segmentItem: { flex: 1, minHeight: 44, borderRadius: 11, alignItems: "center", justifyContent: "center", paddingHorizontal: 4, borderWidth: 1, borderColor: "transparent" },
+  segmentText: { fontSize: 11, textAlign: "center" },
 });

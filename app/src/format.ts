@@ -97,13 +97,22 @@ export function nextSunriseLabel(iso: string): string {
 }
 
 /**
- * Header line for snow depth. Shows "Lumensyvyys 17 cm"; "Lumensyvyys: ei lunta" for a bare ground
- * in the snow season (Nov–Apr); nothing without data, or for 0 cm in summer.
+ * Title for the snow depth card. Shows "Lumen syvyys 17 cm"; "Lumen syvyys: ei lunta" for bare ground
+ * in the snow season (Nov–Apr); nothing without data, or for 0 cm in summer. FMI -1 is treated as 0.
  */
 export function snowDepthLabel(depthCm: number | null | undefined, now: Date): string | null {
   if (depthCm == null || !Number.isFinite(depthCm)) return null;
-  if (depthCm > 0) return `Lumensyvyys ${Math.round(depthCm)} cm`;
+  if (depthCm > 0) return `Lumen syvyys ${Math.round(depthCm)} cm`;
   const month = helsinkiParts(now).month;
   const season = month >= 11 || month <= 4;
-  return season ? "Lumensyvyys: ei lunta" : null;
+  return season ? "Lumen syvyys: ei lunta" : null;
+}
+
+/** Station and observation time under the snow depth value, e.g. "Helsinki Kaisaniemi · ke 2.12. klo 12.00". */
+export function snowStationLine(stationName: string | null | undefined, distanceKm: number | null | undefined, observedAt: string | null | undefined): string | null {
+  const parts: string[] = [];
+  if (stationName?.trim()) parts.push(stationName.trim());
+  else if (distanceKm != null && Number.isFinite(distanceKm)) parts.push(`Lähin asema, ${String(distanceKm).replace(".", ",")} km`);
+  if (observedAt) parts.push(dayClock(observedAt));
+  return parts.length ? parts.join(" · ") : null;
 }

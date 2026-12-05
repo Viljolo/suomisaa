@@ -4,7 +4,7 @@ import brand from "../../brand.config.json";
 import { compareSeries, dayRows, hourRows, threeHourSlots } from "./compare";
 import { copy } from "./copy";
 import { fixtureWeather } from "./fixtures";
-import { dayLabel, hourLabel, mmShort, nextSunriseLabel, signedTemp, snowDepthLabel } from "./format";
+import { dayLabel, hourLabel, mmShort, nextSunriseLabel, signedTemp, snowDepthLabel, snowStationLine } from "./format";
 import { labelFromAddress } from "./placeLabel";
 import { sunTimes, isDark } from "../../packages/weather-core/src/sun";
 import { parseMetNorway } from "../../packages/weather-core/src/met";
@@ -15,12 +15,12 @@ import { WeatherService } from "../../backend/src/service";
 const NOW = new Date("2026-12-02T12:30:00Z");
 
 describe("version 1.0.4 and location permission", () => {
-  it("ships 1.0.4 build 12 (iPhone only) with a clear Finnish location reason", () => {
+  it("ships 1.0.4 build 13 (iPhone only) with a clear Finnish location reason", () => {
     expect(config.version).toBe("1.0.4");
     expect(brand.version).toBe("1.0.4");
-    expect(config.ios?.buildNumber).toBe("12");
+    expect(config.ios?.buildNumber).toBe("13");
     expect(config.ios?.supportsTablet).toBe(false);
-    expect(config.android?.versionCode).toBe(12);
+    expect(config.android?.versionCode).toBe(13);
     const reason = config.ios?.infoPlist?.NSLocationWhenInUseUsageDescription as string;
     expect(reason).toBe(`${brand.name} käyttää sijaintiasi näyttääkseen lähimmän paikkakunnan sääennusteen ja varoitukset.`);
     const plugin = (config.plugins ?? []).find((entry) => Array.isArray(entry) && entry[0] === "expo-location");
@@ -212,10 +212,12 @@ describe("snow depth and kaamos copy (build 8)", () => {
   it("shows cm, 'ei lunta' only in the snow season, and hides without data", () => {
     const winter = new Date("2026-12-04T10:00:00Z");
     const summer = new Date("2026-07-04T10:00:00Z");
-    expect(snowDepthLabel(17, winter)).toBe("Lumensyvyys 17 cm");
-    expect(snowDepthLabel(0, winter)).toBe("Lumensyvyys: ei lunta");
+    expect(snowDepthLabel(17, winter)).toBe("Lumen syvyys 17 cm");
+    expect(snowDepthLabel(0, winter)).toBe("Lumen syvyys: ei lunta");
     expect(snowDepthLabel(0, summer)).toBeNull();
     expect(snowDepthLabel(null, winter)).toBeNull();
+    expect(snowStationLine("Helsinki Kaisaniemi", 2.1, "2026-12-02T10:00:00Z")).toContain("Helsinki Kaisaniemi");
+    expect(snowStationLine(null, 2.1, null)).toBe("Lähin asema, 2,1 km");
   });
 
   it("serves snow depth on device from FMI snow_aws observations", async () => {

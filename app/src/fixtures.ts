@@ -1,4 +1,4 @@
-import type { MarineResponse, RadarResponse, WarningsResponse, WeatherResponse } from "./api";
+import type { MarineResponse, RadarResponse, SnowResponse, WarningsResponse, WeatherResponse } from "./api";
 import type { PollenResponse } from "./api";
 import type { HourlyPoint } from "../../packages/weather-core/src/types";
 import { aggregateDays } from "../../packages/weather-core/src/forecast";
@@ -64,6 +64,45 @@ export const fixtureWarnings: WarningsResponse = {
   issuedAt: "2026-12-02T12:30:00Z",
   warnings: [
     {
+      id: "fixture-snow-storm",
+      event: "Lumimyrskyvaroitus",
+      severity: "extreme",
+      badge: "Punainen",
+      color: "red",
+      scope: "land",
+      areas: ["Helsinki", "Espoo", "Vantaa"],
+      onset: "2026-12-02T14:00:00+02:00",
+      expires: "2026-12-03T06:00:00+02:00",
+      description: "Runsas lumisade ja voimakas tuuli heikentävät näkyvyyttä ja saavat hanget kinostumaan. Ajo-olosuhteet ovat erittäin huonot, ja sähkökatkoja on odotettavissa. Tuuli puuskissa 20–25 m/s, lunta 20–30 cm vuorokaudessa.",
+      instruction: "Vältä liikkumista autoilla. Varaudu sähkökatkoihin ja pidä lämpimät vaatteet saatavilla.",
+    },
+    {
+      id: "fixture-wind-land",
+      event: "Tuulivaroitus",
+      severity: "severe",
+      badge: "Oranssi",
+      color: "orange",
+      scope: "land",
+      areas: ["Uusimaa", "Kymenlaakso"],
+      onset: "2026-12-02T12:00:00+02:00",
+      expires: "2026-12-02T22:00:00+02:00",
+      description: "Lounaistuulta 18 m/s, puuskissa 25 m/s. Puita voi kaatua ja irtoavaa tavaraa lentää.",
+      instruction: "Siirrä irtonaiset esineet suojaan ja varo puita.",
+    },
+    {
+      id: "fixture-ice",
+      event: "Liikenneväylien liukkaus",
+      severity: "minor",
+      badge: "Keltainen",
+      color: "yellow",
+      scope: "land",
+      areas: ["Helsinki", "Vantaa"],
+      onset: "2026-12-02T18:00:00+02:00",
+      expires: "2026-12-03T10:00:00+02:00",
+      description: "Tienpinnat jäätyvät illalla. Ajokeli on huono etenkin sivuteillä ja silloilla.",
+      instruction: "Varo liukkautta jalankulussa ja liikenteessä.",
+    },
+    {
       id: "fixture-wind",
       event: "Tuulivaroitus merelle",
       severity: "minor",
@@ -77,6 +116,14 @@ export const fixtureWarnings: WarningsResponse = {
       instruction: "Huomioi tuuli vesillä.",
     },
   ],
+};
+
+export const fixtureSnow: SnowResponse = {
+  depthCm: 17,
+  observedAt: "2026-12-02T10:00:00Z",
+  distanceKm: 2.1,
+  source: "Ilmatieteen laitos",
+  stationName: "Helsinki Kaisaniemi",
 };
 
 export const fixtureMarine: MarineResponse = {

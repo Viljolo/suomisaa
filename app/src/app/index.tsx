@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState, useEffect } from "react";
-import { Alert, Animated, Keyboard, Linking, PanResponder, Platform, StyleSheet, useColorScheme, View, type HostInstance } from "react-native";
+import { Alert, Keyboard, Linking, PanResponder, Platform, StyleSheet, View, type HostInstance } from "react-native";
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { StatusBar } from "expo-status-bar";
@@ -19,7 +20,7 @@ import { WarningsScreen } from "../screens/WarningsScreen";
 import { WeatherScreen } from "../screens/WeatherScreen";
 import { skyTheme } from "../theme";
 import type { WeatherSymbol } from "../../../packages/weather-core/src/types";
-import { ThemeProvider } from "../theme-context";
+import { ThemeProvider, useThemeMode } from "../theme-context";
 
 interface PlaceFix {
   name: string;
@@ -35,11 +36,11 @@ const SWIPE_DISTANCE = 56;
 /** Width of the invisible edge-swipe strips on the radar page (pt). */
 export const RADAR_EDGE = 30;
 const RADAR_PAGE = 1;
-const nativeDriver = Platform.OS !== "web";
 
 export default function Home() {
   const frame = useRef<HostInstance>(null);
-  const translate = useRef(new Animated.Value(0)).current;
+  const progress = useSharedValue(0);
+  const pageWidth = useSharedValue(1);
   const indexRef = useRef(0);
   const widthRef = useRef(1);
   const heightRef = useRef(1);
@@ -68,15 +69,14 @@ export default function Home() {
     const clamped = Math.max(0, Math.min(PAGE_COUNT - 1, next));
     indexRef.current = clamped;
     setIndex(clamped);
-    const to = -clamped * widthRef.current;
-    if (animated) Animated.timing(translate, { toValue: to, duration: 260, useNativeDriver: nativeDriver }).start();
-    else translate.setValue(to);
+    if (animated) progress.value = withTiming(clamped, { duration: 260 });
+    else progress.value = clamped;
   };
 
   const movePager = (dx: number) => {
-    const base = -indexRef.current * widthRef.current;
-    const next = Math.max(-(PAGE_COUNT - 1) * widthRef.current, Math.min(0, base + dx));
-    translate.setValue(next);
+    const width = widthRef.current;
+    const next = Math.max(0, Math.min(PAGE_COUNT - 1, indexRef.current - dx / width));
+    progress.value = next;
   };
   const releasePager = (dx: number) => {
     let next = indexRef.current;
@@ -225,7 +225,8 @@ export default function Home() {
     widthRef.current = Math.max(width, 1);
     heightRef.current = Math.max(height, 1);
     setPage({ width: widthRef.current, height: heightRef.current });
-    translate.setValue(-indexRef.current * widthRef.current);
+    pageWidth.value = widthRef.current;
+    progress.value = indexRef.current;
     const node = frame.current as
       | (HostInstance & { measureInWindow?: (cb: (x: number, y: number, w: number, h: number) => void) => void })
       | null;
@@ -235,9 +236,15 @@ export default function Home() {
   }
 
   const tabBottom = useTabBarBottom();
-  const scheme = useColorScheme();
-  // Light and dark follow the system setting.
-  const theme = skyTheme(symbol, scheme === "dark");
+  const { night } = useThemeMode();
+  // Light and dark follow the chosen theme (Automaattinen / Vaalea / Tumma).
+  const theme = skyTheme(symbol, night);
+  const pagerStyle = useAnimatedStyle(() => ({
+    flexDirection: "row" as const,
+    width: pageWidth.value * PAGE_COUNT,
+    height: page.height,
+    transform: [{ translateX: -progress.value * pageWidth.value }],
+  }));
   // Above the radar play/time controls (they sit TAB_BAR_HEIGHT + 10 above the tab bar, ~76 pt tall).
   const edgeBottom = tabBottom + TAB_BAR_HEIGHT + 112;
   const pageStyle = { width: page.width, height: page.height, overflow: "hidden" as const };
@@ -253,7 +260,7 @@ export default function Home() {
             onLayout={(event) => rememberFrame(event.nativeEvent.layout.width, event.nativeEvent.layout.height)}
             {...pan.panHandlers}
           >
-            <Animated.View style={{ flexDirection: "row", width: page.width * PAGE_COUNT, height: page.height, transform: [{ translateX: translate }] }}>
+            <Animated.View style={pagerStyle}>
               <View style={pageStyle}>
                 <WeatherScreen
                   lat={place.lat}
@@ -315,7 +322,7 @@ export default function Home() {
               </>
             ) : null}
           </View>
-          <TabBar index={index} onPress={go} />
+          <TabBar index={index} progress={progress} onPress={go} />
         </SafeAreaView>
       </LinearGradient>
     </ThemeProvider>

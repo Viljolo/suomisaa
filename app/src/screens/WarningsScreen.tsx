@@ -2,20 +2,22 @@ import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, Defs, LinearGradient, Path, Stop } from "react-native-svg";
 import type { Favorite } from "../../../packages/weather-core/src/favorites";
-import { getJson, severityColor, useFixtures, type WarningView, type WarningsResponse } from "../api";
+import { getJson, severityColor, useFixtures, type WarningsResponse } from "../api";
 import { fixtureWarnings } from "../fixtures";
 import { copy } from "../copy";
 import { dayClock } from "../format";
 import { Glass } from "../components/Glass";
-import { CheckIcon } from "../components/Icons";
+import { CheckIcon, ChevronIcon, SeverityIcon } from "../components/Icons";
 import { useBottomSpace } from "../layout";
 import { useTheme } from "../theme-context";
+import { groupWarnings, mergeWarningResponses, warningWhere, type PlacedWarning } from "../warnings";
 
-interface PlacedWarning extends WarningView {
-  places: string[];
-}
-
-const SEVERITY_RANK: Record<WarningView["severity"], number> = { extreme: 0, severe: 1, moderate: 2, minor: 3 };
+const CHIP_TEXT: Record<string, string> = {
+  extreme: "#FFFFFF",
+  severe: "#FFFFFF",
+  moderate: "#1A1204",
+  minor: "#1A1204",
+};
 
 export function WarningsScreen({
   lat,
@@ -59,25 +61,13 @@ export function WarningsScreen({
           : await Promise.all(
               targets.map(async (target, index) => ({
                 name: target.name,
-                // The current place must load; favourites are a bonus and may fail quietly.
                 body:
                   index === 0
                     ? await getJson<WarningsResponse>(`/api/v1/warnings?lat=${target.lat}&lon=${target.lon}`)
                     : await getJson<WarningsResponse>(`/api/v1/warnings?lat=${target.lat}&lon=${target.lon}`).catch(() => null),
               })),
             );
-        const byId = new Map<string, PlacedWarning>();
-        for (const { name, body } of responses) {
-          for (const warning of body?.warnings ?? []) {
-            const existing = byId.get(warning.id);
-            if (existing) {
-              if (name && !existing.places.includes(name)) existing.places.push(name);
-            } else {
-              byId.set(warning.id, { ...warning, places: name ? [name] : [] });
-            }
-          }
-        }
-        const merged = [...byId.values()].sort((a, b) => SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity] || a.onset.localeCompare(b.onset));
+        const merged = mergeWarningResponses(responses);
         if (!cancelled) setData(merged);
       } catch {
         if (!cancelled) setError(true);
@@ -88,8 +78,9 @@ export function WarningsScreen({
     return () => {
       cancelled = true;
     };
-    // targetKey captures the coordinates; `targets` itself is a new array each render.
   }, [targetKey, attempt]);
+
+  const groups = useMemo(() => groupWarnings(data ?? [], placeName, copy.marine), [data, placeName]);
 
   return (
     <ScrollView testID="screen-warnings" contentContainerStyle={[styles.content, { paddingBottom: bottomSpace }]} showsVerticalScrollIndicator={false}>
@@ -117,47 +108,63 @@ export function WarningsScreen({
               <Text style={[styles.emptyBody, { color: theme.muted }]}>{copy.nearbyWarnings}</Text>
             </View>
           ) : (
-            data.map((warning, index) => {
-              const expanded = open === warning.id;
-              const color = severityColor[warning.severity];
-              return (
-                <Pressable
-                  key={warning.id}
-                  testID={`warning-card-${index}`}
-                  accessibilityRole="button"
-                  accessibilityState={{ expanded }}
-                  onPress={() => setOpen(expanded ? null : warning.id)}
-                >
-                  <Glass style={styles.card}>
-                    <View style={[styles.stripe, { backgroundColor: color }]} />
-                    <View style={styles.cardBody}>
-                      <View style={styles.row}>
-                        <View style={[styles.badge, { backgroundColor: color }]}>
-                          <Text style={[styles.badgeText, { color: warning.severity === "extreme" || warning.severity === "severe" ? "#FFFFFF" : "#1A1204" }]}>
-                            {warning.badge}
-                          </Text>
+            groups.map((group) => (
+              <View key={group.key} style={styles.group}>
+                <Text style={[styles.groupTitle, { color: theme.primary }]}>{group.title}</Text>
+                {group.warnings.map((warning) => {
+                  const cardIndex = data.indexOf(warning);
+                  const expanded = open === warning.id;
+                  const color = severityColor[warning.severity];
+                  const where = warningWhere(warning);
+                  return (
+                    <Pressable
+                      key={warning.id}
+                      testID={cardIndex >= 0 ? `warning-card-${cardIndex}` : `warning-card-${warning.id}`}
+                      accessibilityRole="button"
+                      accessibilityState={{ expanded }}
+                      accessibilityLabel={`${warning.badge} ${warning.event}`}
+                      onPress={() => setOpen(expanded ? null : warning.id)}
+                    >
+                      <Glass style={styles.card}>
+                        <View style={[styles.stripe, { backgroundColor: color }]} />
+                        <View style={styles.cardBody}>
+                          <View style={styles.row}>
+                            <View style={[styles.badge, { backgroundColor: color }]}>
+                              <SeverityIcon size={13} color={CHIP_TEXT[warning.severity] ?? "#FFFFFF"} />
+                              <Text style={[styles.badgeText, { color: CHIP_TEXT[warning.severity] ?? "#1A1204" }]}>{warning.badge}</Text>
+                            </View>
+                            <Text style={[styles.event, { color: theme.ink }]}>{warning.event}</Text>
+                            <ChevronIcon color={theme.muted} size={16} direction={expanded ? "up" : "down"} />
+                          </View>
+                          {where ? (
+                            <View style={styles.meta}>
+                              <Text style={[styles.metaKey, { color: theme.muted }]}>{copy.where}</Text>
+                              <Text style={[styles.metaValue, { color: theme.ink }]}>{where}</Text>
+                            </View>
+                          ) : null}
+                          <View style={styles.meta}>
+                            <Text style={[styles.metaKey, { color: theme.muted }]}>{copy.valid}</Text>
+                            <Text style={[styles.metaValue, { color: theme.ink }]}>
+                              {dayClock(warning.onset)} – {dayClock(warning.expires)}
+                            </Text>
+                          </View>
+                          {expanded ? (
+                            <View testID={cardIndex >= 0 ? `warning-body-${cardIndex}` : `warning-body-${warning.id}`}>
+                              {warning.description ? <Text style={[styles.description, { color: theme.ink }]}>{warning.description}</Text> : null}
+                              {warning.instruction ? <Text style={[styles.description, { color: theme.ink }]}>{warning.instruction}</Text> : null}
+                            </View>
+                          ) : warning.description && warning.description.length > 90 ? (
+                            <Text style={[styles.preview, { color: theme.muted }]} numberOfLines={2}>
+                              {warning.description}
+                            </Text>
+                          ) : null}
                         </View>
-                        <Text style={[styles.scope, { color: theme.muted }]}>{warning.scope === "marine" ? copy.marine : copy.land}</Text>
-                      </View>
-                      <Text style={[styles.event, { color: theme.ink }]}>{warning.event}</Text>
-                      {warning.places.length ? (
-                        <Text style={[styles.places, { color: theme.primary }]}>{warning.places.join(" · ")}</Text>
-                      ) : null}
-                      <Text style={[styles.body, { color: theme.muted }]}>{warning.areas.slice(0, 3).join(", ")}</Text>
-                      <Text style={[styles.body, { color: theme.ink }]}>
-                        {copy.valid} {dayClock(warning.onset)} – {dayClock(warning.expires)}
-                      </Text>
-                      {expanded ? (
-                        <View testID={`warning-body-${index}`}>
-                          <Text style={[styles.description, { color: theme.ink }]}>{warning.description}</Text>
-                          {warning.instruction ? <Text style={[styles.description, { color: theme.ink }]}>{warning.instruction}</Text> : null}
-                        </View>
-                      ) : null}
-                    </View>
-                  </Glass>
-                </Pressable>
-              );
-            })
+                      </Glass>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ))
           )}
         </View>
       ) : null}
@@ -190,16 +197,19 @@ function CalmIllustration() {
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 16, paddingTop: 8, gap: 12 },
   title: { fontSize: 32, fontWeight: "800", letterSpacing: -0.6, paddingHorizontal: 2 },
-  list: { gap: 12 },
+  list: { gap: 18 },
+  group: { gap: 10 },
+  groupTitle: { fontSize: 20, fontWeight: "800", letterSpacing: -0.3, paddingHorizontal: 2 },
   card: { flexDirection: "row", padding: 0 },
   stripe: { width: 6 },
-  cardBody: { flex: 1, padding: 16, gap: 6 },
+  cardBody: { flex: 1, padding: 14, gap: 8 },
   row: { flexDirection: "row", alignItems: "center", gap: 8 },
-  badge: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
-  badgeText: { fontWeight: "800", fontSize: 14 },
-  scope: { fontSize: 15, fontWeight: "600" },
-  event: { fontSize: 21, fontWeight: "800" },
-  places: { fontSize: 15, fontWeight: "700" },
+  badge: { flexDirection: "row", alignItems: "center", gap: 5, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 4 },
+  badgeText: { fontWeight: "800", fontSize: 13 },
+  event: { flex: 1, fontSize: 18, fontWeight: "800" },
+  meta: { gap: 1 },
+  metaKey: { fontSize: 12, fontWeight: "800", letterSpacing: 0.3, textTransform: "uppercase" },
+  metaValue: { fontSize: 16, lineHeight: 22, fontWeight: "600" },
   body: { fontSize: 16, lineHeight: 22 },
   empty: { alignItems: "center", paddingTop: 36, paddingHorizontal: 16, gap: 10 },
   checkBadge: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", marginTop: -30, borderWidth: 3, borderColor: "#FFFFFF" },
@@ -207,5 +217,6 @@ const styles = StyleSheet.create({
   emptyBody: { fontSize: 17, lineHeight: 24, textAlign: "center", maxWidth: 320 },
   retry: { alignSelf: "flex-start", borderRadius: 16, paddingHorizontal: 20, paddingVertical: 12, marginTop: 8 },
   retryText: { fontSize: 17, fontWeight: "700" },
-  description: { fontSize: 17, lineHeight: 24, marginTop: 6 },
+  description: { fontSize: 17, lineHeight: 24, marginTop: 4 },
+  preview: { fontSize: 15, lineHeight: 21, marginTop: 2 },
 });

@@ -208,7 +208,7 @@ export class WeatherService {
   }
 
   /** Latest snow depth (cm) from the nearest FMI station that measures it, or `depthCm: null` without data. */
-  async snow(lat: number, lon: number): Promise<{ depthCm: number | null; observedAt: string | null; distanceKm: number | null; source: string }> {
+  async snow(lat: number, lon: number): Promise<{ depthCm: number | null; observedAt: string | null; distanceKm: number | null; source: string; stationName: string | null }> {
     const now = this.now();
     const bbox = [lon - 2, lat - 1, lon + 2, lat + 1].map((value) => roundCoord(value, 3)).join(",");
     try {
@@ -217,11 +217,11 @@ export class WeatherService {
         15 * 60 * 1000,
       );
       const found = parseSnowDepth(xml, lat, lon);
-      if (found) return { ...found, source: "Ilmatieteen laitos" };
+      if (found) return { ...found, source: "Ilmatieteen laitos", stationName: found.stationName ?? null };
     } catch {
       /* no snow data is fine: the app hides the line */
     }
-    return { depthCm: null, observedAt: null, distanceKm: null, source: "Ilmatieteen laitos" };
+    return { depthCm: null, observedAt: null, distanceKm: null, source: "Ilmatieteen laitos", stationName: null };
   }
 
   async marine(lat: number, lon: number): Promise<Record<string, unknown>> {

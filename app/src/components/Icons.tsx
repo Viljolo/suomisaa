@@ -117,3 +117,15 @@ export function TabIcon({ name, size = 22, color }: IconProps & { name: "weather
   }
   return <HeartIcon size={size} color={color} />;
 }
+
+/** Warning triangle for severity chips; `color` is the glyph (light on red/orange, dark on yellow). */
+export function SeverityIcon({ size = 14, color }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path d="M12 3.6l9.2 16.2H2.8z" stroke={color} strokeWidth="2" strokeLinejoin="round" fill="none" />
+      <Path d="M12 9.4v5" stroke={color} strokeWidth="2.1" strokeLinecap="round" />
+      <Path d="M12 17.2v.15" stroke={color} strokeWidth="2.6" strokeLinecap="round" />
+    </Svg>
+  );
+}
+

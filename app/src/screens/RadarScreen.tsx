@@ -9,8 +9,8 @@ import { helsinkiDateKey } from "../../../packages/weather-core/src/geo";
 import { RAIN_CLASSES } from "../../../packages/weather-core/src/radar";
 import { RadarMap } from "../components/RadarMap";
 import { LocateIcon, PauseIcon, PlayIcon } from "../components/Icons";
-import { PillCluster, PillIconButton } from "../components/PillButton";
-import { TAB_BAR_HEIGHT, useTabBarBottom } from "../layout";
+import { RightRail } from "../components/RightRail";
+import { TAB_BAR_HEIGHT, useTabBarBottom, useRightRailBottom } from "../layout";
 import { useTheme } from "../theme-context";
 
 const KIND_LABEL = {
@@ -37,6 +37,7 @@ export function RadarScreen({
 }) {
   const theme = useTheme();
   const tabBottom = useTabBarBottom();
+  const railBottom = useRightRailBottom(88);
   const [radar, setRadar] = useState<RadarResponse | null>(null);
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -129,13 +130,6 @@ export function RadarScreen({
           ))}
         </View>
         </View>
-        <View pointerEvents="box-none" style={styles.topRight}>
-          <PillCluster>
-            <PillIconButton testID="radar-locate" label={locating ? copy.locating : copy.locate} busy={locating} onPress={onLocate}>
-              <LocateIcon color={theme.ink} />
-            </PillIconButton>
-          </PillCluster>
-        </View>
         {loading ? (
           <View style={[styles.toast, { backgroundColor: theme.pill, borderColor: theme.pillBorder }]}>
             <Text style={[styles.toastText, { color: theme.ink }]}>{copy.radarLoading}</Text>
@@ -151,21 +145,20 @@ export function RadarScreen({
         ) : null}
       </View>
 
+      <RightRail
+        bottom={railBottom}
+        actions={[
+          { id: "paikanna", testID: "radar-locate", label: copy.locate, accessibilityLabel: locating ? copy.locating : copy.locate, busy: locating, icon: <LocateIcon color={theme.ink} />, onPress: onLocate },
+          { id: "toista", testID: "radar-play", label: playing ? copy.pause : copy.play, icon: playing ? <PauseIcon color={theme.ink} /> : <PlayIcon color={theme.ink} />, onPress: () => setPlaying((value) => !value) },
+        ]}
+      />
+
       <View pointerEvents="box-none" style={[styles.controlsWrap, { bottom: tabBottom + TAB_BAR_HEIGHT + 10 }]}>
         <BlurView
           intensity={theme.night ? 40 : 60}
           tint={theme.night ? "dark" : "light"}
           style={[styles.controls, { backgroundColor: theme.pill, borderColor: theme.pillBorder }]}
         >
-          <Pressable
-            testID="radar-play"
-            accessibilityRole="button"
-            accessibilityLabel={playing ? copy.pause : copy.play}
-            onPress={() => setPlaying((value) => !value)}
-            style={[styles.play, { backgroundColor: theme.accent }]}
-          >
-            {playing ? <PauseIcon color={theme.onAccent} /> : <PlayIcon color={theme.onAccent} />}
-          </Pressable>
           <View style={styles.controlsBody}>
             <View style={styles.timeRow}>
               <Text style={[styles.time, { color: theme.ink }]}>{frame ? `${dayPrefix}${hourLabel(frame.time)}` : "–"}</Text>
@@ -234,7 +227,6 @@ const styles = StyleSheet.create({
   legendItem: { flexDirection: "row", alignItems: "center", gap: 3, flexShrink: 1, minWidth: 0 },
   swatch: { width: 8, height: 8, borderRadius: 4, flexShrink: 0 },
   legendText: { fontSize: 11.5, fontWeight: "700", flexShrink: 1 },
-  topRight: { alignItems: "flex-end", paddingHorizontal: 12 },
   toast: { alignSelf: "center", borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 16, paddingVertical: 10 },
   toastText: { fontSize: 15, fontWeight: "700", textAlign: "center" },
   errorBox: { marginHorizontal: 16, gap: 10, alignItems: "center" },
