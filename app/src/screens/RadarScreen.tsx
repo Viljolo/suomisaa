@@ -53,10 +53,11 @@ export function RadarScreen({
       setLoading(true);
       setError(false);
       try {
-        const next = useFixtures ? fixtureRadar : await getJson<RadarResponse>("/api/v1/radar");
+        const raw = useFixtures ? fixtureRadar : await getJson<RadarResponse>("/api/v1/radar");
         if (!cancelled) {
+          // Keep only observed frames even if a backend still appends MEPS forecast cells.
+          const next = { ...raw, frames: raw.frames.filter((frame) => frame.kind === "observed") };
           setRadar(next);
-          // Observed frames only: the MEPS model forecast looked like a sudden, oversized rain area.
           setIndex(Math.max(0, next.frames.length - 1));
           setLoading(false);
         }
