@@ -10,12 +10,12 @@ import { copy } from "../copy";
 import { fixtureWeather } from "../fixtures";
 import { mmShort, pct, signedTemp } from "../format";
 import { Glass } from "../components/Glass";
-import { ChevronIcon, HeartIcon, LocateIcon, SearchIcon } from "../components/Icons";
+import { ChevronIcon, HeartIcon, LocateIcon, PlusIcon } from "../components/Icons";
+import { PillCluster, PillIconButton } from "../components/PillButton";
 import { PlaceSearch } from "../components/PlaceSearch";
 import { WeatherIcon } from "../components/WeatherIcon";
 import { WindBadge } from "../components/WindBadge";
-import { RightRail } from "../components/RightRail";
-import { RIGHT_RAIL_WIDTH, useBottomSpace, useRightRailBottom } from "../layout";
+import { useBottomSpace } from "../layout";
 import { useTheme } from "../theme-context";
 
 export function FavoritesScreen({
@@ -38,17 +38,15 @@ export function FavoritesScreen({
 }) {
   const theme = useTheme();
   const bottomSpace = useBottomSpace();
-  const railBottom = useRightRailBottom();
   const [focusSignal, setFocusSignal] = useState(0);
   const currentLabel = current.subtitle ? `${current.name}, ${current.subtitle}` : current.name;
   const savedHere = isFavorite(favorites.items, { name: currentLabel, lat: current.lat, lon: current.lon });
   const items = [...favorites.items].reverse();
 
   return (
-    <View style={styles.fill}>
     <ScrollView
       testID="screen-favorites"
-      contentContainerStyle={[styles.content, { paddingBottom: bottomSpace, paddingRight: 14 + RIGHT_RAIL_WIDTH - 16 }]}
+      contentContainerStyle={[styles.content, { paddingBottom: bottomSpace }]}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
       onScrollBeginDrag={Keyboard.dismiss}
@@ -57,6 +55,14 @@ export function FavoritesScreen({
     >
       <View style={styles.header}>
         <Text style={[styles.title, { color: theme.primary }]}>{copy.tabs.favorites}</Text>
+        <PillCluster>
+          <PillIconButton testID="favorites-locate" label={locating ? copy.locating : copy.locate} busy={locating} onPress={onLocate}>
+            <LocateIcon color={theme.ink} />
+          </PillIconButton>
+          <PillIconButton testID="favorites-add" label={copy.addFavorite} onPress={() => setFocusSignal((value) => value + 1)}>
+            <PlusIcon color={theme.ink} />
+          </PillIconButton>
+        </PillCluster>
       </View>
 
       <View style={styles.top}>
@@ -124,14 +130,6 @@ export function FavoritesScreen({
         <AboutCard />
       </View>
     </ScrollView>
-      <RightRail
-        bottom={railBottom}
-        actions={[
-          { id: "haku", testID: "favorites-add", label: copy.searchShort, accessibilityLabel: copy.addFavorite, icon: <SearchIcon color={theme.ink} />, onPress: () => setFocusSignal((value) => value + 1) },
-          { id: "paikanna", testID: "favorites-locate", label: copy.locate, accessibilityLabel: locating ? copy.locating : copy.locate, busy: locating, icon: <LocateIcon color={theme.ink} />, onPress: onLocate },
-        ]}
-      />
-    </View>
   );
 }
 
@@ -206,7 +204,6 @@ function ModelSummary({ point, night, loading }: { point: HourlyPoint | null; ni
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
   content: { paddingHorizontal: 14, paddingTop: 8 },
   flex: { flex: 1 },
   stack: { gap: 12 },

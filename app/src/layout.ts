@@ -4,8 +4,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 export const TAB_BAR_HEIGHT = 66;
 /** Gap between the pill and the bottom safe area. */
 export const TAB_BAR_GAP = 10;
-/** Width reserved on the right so page content is not hidden under the action rail. */
-export const RIGHT_RAIL_WIDTH = 76;
 
 /** Bottom offset of the floating tab bar from the screen edge. */
 export function useTabBarBottom(): number {

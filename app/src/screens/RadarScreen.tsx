@@ -37,7 +37,7 @@ export function RadarScreen({
 }) {
   const theme = useTheme();
   const tabBottom = useTabBarBottom();
-  const railBottom = useRightRailBottom(88);
+  const railBottom = useRightRailBottom(86);
   const [radar, setRadar] = useState<RadarResponse | null>(null);
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -148,8 +148,7 @@ export function RadarScreen({
       <RightRail
         bottom={railBottom}
         actions={[
-          { id: "paikanna", testID: "radar-locate", label: copy.locate, accessibilityLabel: locating ? copy.locating : copy.locate, busy: locating, icon: <LocateIcon color={theme.ink} />, onPress: onLocate },
-          { id: "toista", testID: "radar-play", label: playing ? copy.pause : copy.play, icon: playing ? <PauseIcon color={theme.ink} /> : <PlayIcon color={theme.ink} />, onPress: () => setPlaying((value) => !value) },
+          { id: "paikanna", testID: "radar-locate", label: "", accessibilityLabel: locating ? copy.locating : copy.locate, busy: locating, icon: <LocateIcon color={theme.ink} />, onPress: onLocate },
         ]}
       />
 
@@ -159,6 +158,15 @@ export function RadarScreen({
           tint={theme.night ? "dark" : "light"}
           style={[styles.controls, { backgroundColor: theme.pill, borderColor: theme.pillBorder }]}
         >
+          <Pressable
+            testID="radar-play"
+            accessibilityRole="button"
+            accessibilityLabel={playing ? copy.pause : copy.play}
+            onPress={() => setPlaying((value) => !value)}
+            style={[styles.play, { backgroundColor: theme.accent }]}
+          >
+            {playing ? <PauseIcon color={theme.onAccent} /> : <PlayIcon color={theme.onAccent} />}
+          </Pressable>
           <View style={styles.controlsBody}>
             <View style={styles.timeRow}>
               <Text style={[styles.time, { color: theme.ink }]}>{frame ? `${dayPrefix}${hourLabel(frame.time)}` : "–"}</Text>

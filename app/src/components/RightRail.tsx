@@ -36,11 +36,13 @@ export function RightRail({ actions, bottom }: { actions: RailAction[]; bottom: 
           >
             {action.busy ? <ActivityIndicator size="small" color={theme.ink} /> : action.icon}
           </BlurView>
-          <View style={[styles.caption, { backgroundColor: theme.night ? "rgba(8,23,46,0.78)" : "rgba(255,255,255,0.9)" }]}>
-            <Text numberOfLines={1} style={[styles.label, { color: theme.ink }]}>
-              {action.label}
-            </Text>
-          </View>
+          {action.label ? (
+            <View style={[styles.caption, { backgroundColor: theme.night ? "rgba(8,23,46,0.78)" : "rgba(255,255,255,0.9)" }]}>
+              <Text numberOfLines={1} style={[styles.label, { color: theme.ink }]}>
+                {action.label}
+              </Text>
+            </View>
+          ) : null}
         </Pressable>
       ))}
     </View>

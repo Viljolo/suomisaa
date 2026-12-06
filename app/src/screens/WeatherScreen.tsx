@@ -18,8 +18,8 @@ import { ChevronIcon, HeartIcon, LocateIcon, SearchIcon, SunLineIcon } from "../
 import { PlaceSearch } from "../components/PlaceSearch";
 import { WeatherIcon } from "../components/WeatherIcon";
 import { WindBadge } from "../components/WindBadge";
-import { RightRail } from "../components/RightRail";
-import { RIGHT_RAIL_WIDTH, useBottomSpace, useRightRailBottom } from "../layout";
+import { PillCluster, PillIconButton } from "../components/PillButton";
+import { useBottomSpace } from "../layout";
 import { useTheme } from "../theme-context";
 
 if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {
@@ -62,7 +62,6 @@ export function WeatherScreen({
 }) {
   const theme = useTheme();
   const bottomSpace = useBottomSpace();
-  const railBottom = useRightRailBottom();
   const insets = useSafeAreaInsets();
   const [expanded, setExpanded] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
@@ -150,7 +149,7 @@ export function WeatherScreen({
     <View style={styles.fill}>
       <ScrollView
         testID="screen-weather"
-        contentContainerStyle={[styles.content, { paddingBottom: bottomSpace, paddingRight: 14 + RIGHT_RAIL_WIDTH - 16 }]}
+        contentContainerStyle={[styles.content, { paddingBottom: bottomSpace }]}
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.header}>
@@ -178,6 +177,27 @@ export function WeatherScreen({
               </Text>
             ) : null}
           </View>
+          <PillCluster>
+            <PillIconButton testID="open-search" label={copy.search} onPress={() => setSearching(true)}>
+              <SearchIcon color={theme.ink} />
+            </PillIconButton>
+            <PillIconButton testID="locate" label={locating ? copy.locating : copy.locate} busy={locating} onPress={onLocate}>
+              <LocateIcon color={theme.ink} />
+            </PillIconButton>
+            <PillIconButton
+              testID="favorite-toggle"
+              label={saved ? copy.removeFavorite : copy.saveFavorite}
+              onPress={() =>
+                onToggleFavorite({
+                  type: "toggle",
+                  place: { name: subtitle ? `${placeName}, ${subtitle}` : placeName, lat, lon },
+                  savedAt: new Date().toISOString(),
+                })
+              }
+            >
+              <HeartIcon color={saved ? theme.heart : theme.ink} filled={saved} />
+            </PillIconButton>
+          </PillCluster>
         </View>
         {notice ? <Text style={[styles.notice, { color: theme.ink }]}>{notice}</Text> : null}
 
@@ -379,28 +399,7 @@ export function WeatherScreen({
         ) : null}
       </ScrollView>
 
-      <RightRail
-        bottom={railBottom}
-        actions={[
-          { id: "haku", testID: "open-search", label: copy.searchShort, icon: <SearchIcon color={theme.ink} />, onPress: () => setSearching(true) },
-          { id: "paikanna", testID: "locate", label: copy.locate, accessibilityLabel: locating ? copy.locating : copy.locate, busy: locating, icon: <LocateIcon color={theme.ink} />, onPress: onLocate },
-          {
-            id: "tykkaa",
-            testID: "favorite-toggle",
-            label: copy.like,
-            accessibilityLabel: saved ? copy.removeFavorite : copy.saveFavorite,
-            icon: <HeartIcon color={saved ? theme.heart : theme.ink} filled={saved} />,
-            onPress: () =>
-              onToggleFavorite({
-                type: "toggle",
-                place: { name: subtitle ? `${placeName}, ${subtitle}` : placeName, lat, lon },
-                savedAt: new Date().toISOString(),
-              }),
-          },
-        ]}
-      />
-
-            <Modal visible={searching} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => { Keyboard.dismiss(); setSearching(false); }} transparent={Platform.OS === "web"}>
+      <Modal visible={searching} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => { Keyboard.dismiss(); setSearching(false); }} transparent={Platform.OS === "web"}>
         <View style={[styles.sheet, { backgroundColor: theme.gradient[0], paddingTop: Platform.OS === "ios" ? 20 : insets.top + 12 }]}>
           <View style={styles.rowBetween}>
             <Text style={[styles.sheetTitle, { color: theme.primary }]}>{copy.search}</Text>
