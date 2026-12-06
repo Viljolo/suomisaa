@@ -14,10 +14,10 @@ import { WeatherService } from "../../backend/src/service";
 
 const NOW = new Date("2026-12-02T12:30:00Z");
 
-describe("version 1.0.4 and location permission", () => {
-  it("ships 1.0.4 build 13 (iPhone only) with a clear Finnish location reason", () => {
-    expect(config.version).toBe("1.0.4");
-    expect(brand.version).toBe("1.0.4");
+describe("version 1.0.5 and location permission", () => {
+  it("ships 1.0.5 build 13 (iPhone only) with a clear Finnish location reason", () => {
+    expect(config.version).toBe("1.0.5");
+    expect(brand.version).toBe("1.0.5");
     expect(config.ios?.buildNumber).toBe("13");
     expect(config.ios?.supportsTablet).toBe(false);
     expect(config.android?.versionCode).toBe(13);
