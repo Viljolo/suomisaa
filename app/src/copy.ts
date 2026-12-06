@@ -57,7 +57,6 @@ export const copy = {
   pause: "Tauko",
   observed: "Havainto",
   forecast: "Ennuste",
-  forecastNote: "Sääennustemalli (MEPS), ei tutkakuva",
   nowcast: "Lähiennuste",
   loading: "Ladataan säätä…",
   error: "Säätä ei saatu haettua.",

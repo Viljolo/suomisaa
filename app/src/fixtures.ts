@@ -152,7 +152,7 @@ export const fixtureRadar: RadarResponse = {
   geoBounds: { west: 19, south: 59.4, east: 31.8, north: 70.1 },
   frames: [
     { id: "observed-1", time: "2026-12-02T12:00:00Z", kind: "observed", imagePath: "" },
-    { id: "forecast-1", time: "2026-12-02T13:00:00Z", kind: "forecast", imagePath: "" },
+    { id: "observed-2", time: "2026-12-02T12:05:00Z", kind: "observed", imagePath: "" },
   ],
   windGrid: {
     points: [

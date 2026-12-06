@@ -80,7 +80,7 @@ export async function localGetJson(path: string, svc: WeatherService = shared())
     case "/api/v1/places":
       return svc.places(query.get("q") ?? "");
     case "/api/v1/radar": {
-      // Observed frames only: the forecast frames come from /api/v1/radar/forecast so this answers fast.
+      // Observed frames only. The app no longer appends MEPS forecast frames to the radar timeline.
       const radar = (await svc.radar({ observedOnly: true })) as { frames: Array<{ id: string; time: string; kind: string; imagePath: string }> };
       // Observed radar frames are plain PNGs on FMI's public WMS, so the map loads them directly.
       // Model-rendered frames only exist on a backend and are left out on the device.

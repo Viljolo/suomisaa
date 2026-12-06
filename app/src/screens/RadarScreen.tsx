@@ -56,22 +56,9 @@ export function RadarScreen({
         const next = useFixtures ? fixtureRadar : await getJson<RadarResponse>("/api/v1/radar");
         if (!cancelled) {
           setRadar(next);
-          const firstForecast = next.frames.findIndex((frame) => frame.kind !== "observed");
-          // Start on the latest observation; if the list has no forecast frames, that is the last frame.
-          setIndex(firstForecast > 0 ? firstForecast - 1 : Math.max(0, next.frames.length - 1));
+          // Observed frames only: the MEPS model forecast looked like a sudden, oversized rain area.
+          setIndex(Math.max(0, next.frames.length - 1));
           setLoading(false);
-        }
-        // The observed frames are on screen now. The model forecast (a few dozen small requests) follows
-        // and extends the timeline; if it fails the radar simply stays observation-only.
-        if (!useFixtures && !next.frames.some((frame) => frame.kind !== "observed")) {
-          try {
-            const extra = await getJson<{ frames: RadarResponse["frames"] }>("/api/v1/radar/forecast");
-            if (!cancelled && extra.frames.length) {
-              setRadar((current) => (current ? { ...current, frames: [...current.frames, ...extra.frames] } : current));
-            }
-          } catch {
-            /* observation-only */
-          }
         }
       } catch {
         if (!cancelled) setError(true);
@@ -174,11 +161,6 @@ export function RadarScreen({
                 {frame ? KIND_LABEL[frame.kind] : copy.tabs.radar}
               </Text>
             </View>
-            {frame && frame.kind !== "observed" ? (
-              <Text testID="radar-forecast-note" style={[styles.forecastNote, { color: theme.muted }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-                {copy.forecastNote}
-              </Text>
-            ) : null}
             <View
               testID="radar-slider"
               style={styles.track}
@@ -190,21 +172,12 @@ export function RadarScreen({
               onResponderMove={(event) => scrub(event.nativeEvent.locationX)}
             >
               {(frames.length ? frames : [null]).map((item, frameIndex) => {
-                const isForecast = !!item && item.kind !== "observed";
-                const startsForecast = isForecast && frames[frameIndex - 1]?.kind === "observed";
                 const reached = !!item && frameIndex <= index;
                 return (
                   <View
                     key={item?.id ?? "empty"}
-                    testID={isForecast ? "radar-segment-forecast" : undefined}
                     pointerEvents="none"
-                    style={[
-                      styles.segment,
-                      startsForecast ? styles.segmentGap : null,
-                      isForecast
-                        ? { borderWidth: 1.5, borderColor: theme.accent, backgroundColor: reached ? theme.accent : "transparent" }
-                        : { backgroundColor: reached ? theme.primary : theme.track },
-                    ]}
+                    style={[styles.segment, { backgroundColor: reached ? theme.primary : theme.track }]}
                   />
                 );
               })}
@@ -260,6 +233,4 @@ const styles = StyleSheet.create({
   kind: { fontSize: 13, fontWeight: "800", letterSpacing: 0.4, textTransform: "uppercase" },
   track: { flexDirection: "row", gap: 3, height: 22, alignItems: "center" },
   segment: { flex: 1, height: 8, borderRadius: 4 },
-  forecastNote: { fontSize: 11.5, fontWeight: "600", marginTop: -2 },
-  segmentGap: { marginLeft: 6 },
 });

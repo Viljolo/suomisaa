@@ -15,12 +15,12 @@ import { WeatherService } from "../../backend/src/service";
 const NOW = new Date("2026-12-02T12:30:00Z");
 
 describe("version 1.0.5 and location permission", () => {
-  it("ships 1.0.5 build 14 (iPhone only) with a clear Finnish location reason", () => {
+  it("ships 1.0.5 build 15 (iPhone only) with a clear Finnish location reason", () => {
     expect(config.version).toBe("1.0.5");
     expect(brand.version).toBe("1.0.5");
-    expect(config.ios?.buildNumber).toBe("14");
+    expect(config.ios?.buildNumber).toBe("15");
     expect(config.ios?.supportsTablet).toBe(false);
-    expect(config.android?.versionCode).toBe(14);
+    expect(config.android?.versionCode).toBe(15);
     const reason = config.ios?.infoPlist?.NSLocationWhenInUseUsageDescription as string;
     expect(reason).toBe(`${brand.name} käyttää sijaintiasi näyttääkseen lähimmän paikkakunnan sääennusteen ja varoitukset.`);
     const plugin = (config.plugins ?? []).find((entry) => Array.isArray(entry) && entry[0] === "expo-location");
@@ -156,7 +156,7 @@ describe("rain radar overlay (1.0.3)", () => {
   });
 });
 
-describe("radar forecast on device (build 8)", () => {
+describe("radar on device (observed only)", () => {
   const slot = (iso: string, value: number) => ({
     time: iso,
     samples: [
@@ -175,7 +175,7 @@ describe("radar forecast on device (build 8)", () => {
   ];
   const offline = (async () => new Response("{}", { status: 200 })) as unknown as typeof fetch;
 
-  it("adds the next hours as forecast frames with map cells, after the observed ones", async () => {
+  it("still answers /api/v1/radar/forecast for the optional backend, unused by the app timeline", async () => {
     const svc = new WeatherService({ fetchImpl: offline, now: () => NOW, env: {}, precipTimeline: async () => timeline });
     const radar = (await localGetJson("/api/v1/radar/forecast", svc)) as {
       frames: Array<{ kind: string; time: string; cells: { features: unknown[] } }>;
@@ -202,9 +202,9 @@ describe("radar forecast on device (build 8)", () => {
     expect(radar.frames.every((frame) => frame.kind === "observed")).toBe(true);
   });
 
-  it("labels the switch HAVAINTO -> ENNUSTE", () => {
+  it("labels observed radar frames as HAVAINTO and has no MEPS forecast caption", () => {
     expect(copy.observed.toUpperCase()).toBe("HAVAINTO");
-    expect(copy.forecast.toUpperCase()).toBe("ENNUSTE");
+    expect(copy).not.toHaveProperty("forecastNote");
   });
 });
 
