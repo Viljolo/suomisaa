@@ -2,7 +2,7 @@
 // Usage in app.config.ts:  plugins: [..., "./plugins/withSuomisaaWatch"]
 const fs = require("fs");
 const path = require("path");
-const { withFinalizedMod } = require("expo/config-plugins");
+const { withEntitlementsPlist, withFinalizedMod } = require("expo/config-plugins");
 const withAppleTargets = require("@bacons/apple-targets/app.plugin");
 
 const TEAM_ID = "DM37J829B6"; // Leap Laboratory / Ville-Juhani (from the App Store provisioning profile)
@@ -17,10 +17,25 @@ function syncWatchVersions(pbxproj, version, build) {
   });
 }
 
+/** The iPhone app must share the App Group so widgets and the watch read the same forecast. */
+function withMainAppGroup(config) {
+  return withEntitlementsPlist(config, (cfg) => {
+    if (process.env.SUOMISAA_WATCH_APP_GROUP === "0") return cfg;
+    const bundleId = cfg.ios?.bundleIdentifier;
+    if (!bundleId) return cfg;
+    const group = `group.${bundleId}`;
+    const key = "com.apple.security.application-groups";
+    const current = Array.isArray(cfg.modResults[key]) ? cfg.modResults[key] : [];
+    if (!current.includes(group)) cfg.modResults[key] = [...current, group];
+    return cfg;
+  });
+}
+
 const withSuomisaaWatch = (config, props = {}) => {
   config.ios = config.ios || {};
   config.ios.appleTeamId = config.ios.appleTeamId || props.appleTeamId || TEAM_ID;
 
+  config = withMainAppGroup(config);
   config = withAppleTargets(config, { root: props.root || "./targets" });
 
   config = withFinalizedMod(config, [

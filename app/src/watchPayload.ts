@@ -28,6 +28,17 @@ export interface WatchSnapshotJson {
   hours: WatchHourJson[];
 }
 
+/** App Group UserDefaults keys. Must match AppGroupSync and SharedStore. */
+export const sharedStoreKeys = {
+  favorites: "suomisaa.watch.favorites",
+  selectedId: "suomisaa.watch.selectedId",
+  here: "suomisaa.watch.here",
+  snapshots: "suomisaa.watch.snapshots",
+  watchPro: "suomisaa.watch.pro",
+} as const;
+
+export const appGroupId = "group.com.leaplaboratory.suomisaa";
+
 export interface WatchPayload {
   v: 1;
   sentAt: number;

@@ -15,7 +15,9 @@ module.exports = (config) => {
     name: "SuomisaaWidgets",
     displayName: brand.name,
     bundleIdentifier: ".widgets",
-    deploymentTarget: "17.0",
+    // iOS 18 so the same extension can host WidgetKit families and Control Center controls
+    // without an availability split inside WidgetBundle (that split does not type-check).
+    deploymentTarget: "18.0",
     colors: { $accent: "#003580", $widgetBackground: "#0B1F3A" },
     entitlements: shared.appGroupEntitlements(config),
   };

@@ -2,7 +2,7 @@
 //   useWatchSync({ favorites, here: place.kind === "here" ? place : null, forecast });
 import { useEffect, useRef } from "react";
 import type { FavoritesState } from "../../packages/weather-core/src/favorites";
-import { sendToWatch, watchSyncAvailable } from "../modules/suomisaa-watch-sync";
+import { sendToWatch, sharedSyncAvailable } from "../modules/suomisaa-watch-sync";
 import { buildWatchPayload, type WatchForecastInput } from "./watchPayload";
 
 export function useWatchSync(input: {
@@ -12,7 +12,8 @@ export function useWatchSync(input: {
 }): void {
   const last = useRef<string>("");
   useEffect(() => {
-    if (!watchSyncAvailable) return;
+    // iOS writes the App Group even when no watch is paired. Android and web have no module.
+    if (!sharedSyncAvailable) return;
     const timer = setTimeout(() => {
       const payload = buildWatchPayload(input);
       const { sentAt: _ignored, ...stable } = payload;

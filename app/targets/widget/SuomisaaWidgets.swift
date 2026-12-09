@@ -4,7 +4,6 @@
 
 import SwiftUI
 import WidgetKit
-import CoreLocation
 import AppIntents
 
 // MARK: - Configuration (from brand.config.json via Info.plist)
@@ -24,7 +23,6 @@ enum WidgetConfig {
     static var defaultLon: Double { Double(info("SuomisaaDefaultLon") ?? "") ?? 24.9384 }
     static let cacheSeconds: TimeInterval = 30 * 60
     static let widgetKind = "SuomisaaWidget"
-    static let lockScreenKind = "SuomisaaLockScreen"
 }
 
 // MARK: - Models (shared with watch via App Group)
@@ -365,16 +363,13 @@ struct WidgetRepository: Sendable {
 
 struct SelectPlaceIntent: WidgetConfigurationIntent {
     static var title: LocalizedStringResource = "Valitse paikka"
-    static var description: IntentDescription = IntentDescription("Valitse näytettävä paikka.")
+    static var description: IntentDescription = IntentDescription("Valitse oma sijainti tai suosikki.")
 
-    @Parameter(title: "Paikka", default: "here")
-    var placeId: String?
-
-    init() {}
-    init(placeId: String) { self.placeId = placeId }
+    @Parameter(title: "Paikka")
+    var place: PlaceEntity?
 
     static var parameterSummary: some ParameterSummary {
-        Summary("Näytä sää: \(\.$placeId)")
+        Summary("Paikka: \(\.$place)")
     }
 }
 
@@ -384,7 +379,7 @@ struct PlaceQuery: EntityQuery {
         return identifiers.compactMap { id -> PlaceEntity? in
             if id == "here" {
                 let place = store.here ?? .fallback
-                return PlaceEntity(id: "here", name: "📍 Oma sijainti", lat: place.lat, lon: place.lon)
+                return PlaceEntity(id: "here", name: "Oma sijainti", lat: place.lat, lon: place.lon)
             }
             if let fav = store.favorites.first(where: { $0.id == id }) {
                 return PlaceEntity(id: fav.id, name: fav.name, lat: fav.lat, lon: fav.lon)
@@ -395,7 +390,7 @@ struct PlaceQuery: EntityQuery {
 
     func suggestedEntities() async throws -> [PlaceEntity] {
         let store = WidgetStore.shared
-        var results = [PlaceEntity(id: "here", name: "📍 Oma sijainti", lat: store.here?.lat ?? 60.1699, lon: store.here?.lon ?? 24.9384)]
+        var results = [PlaceEntity(id: "here", name: "Oma sijainti", lat: store.here?.lat ?? WidgetConfig.defaultLat, lon: store.here?.lon ?? WidgetConfig.defaultLon)]
         for fav in store.favorites {
             results.append(PlaceEntity(id: fav.id, name: fav.name, lat: fav.lat, lon: fav.lon))
         }
@@ -454,14 +449,14 @@ struct WidgetProvider: AppIntentTimelineProvider {
     func snapshot(for configuration: SelectPlaceIntent, in context: Context) async -> WidgetEntry {
         if context.isPreview { return .placeholder }
         let store = WidgetStore.shared
-        let place = store.place(for: configuration.placeId)
+        let place = Self.resolve(configuration)
         let snapshot = store.snapshot(for: place)
         return makeEntry(for: place, snapshot: snapshot, date: Date())
     }
 
     func timeline(for configuration: SelectPlaceIntent, in context: Context) async -> Timeline<WidgetEntry> {
         let store = WidgetStore.shared
-        let place = store.place(for: configuration.placeId)
+        let place = Self.resolve(configuration)
         let snapshot = await WidgetRepository().snapshot(for: place)
 
         var entries: [WidgetEntry] = []
@@ -478,6 +473,18 @@ struct WidgetProvider: AppIntentTimelineProvider {
 
         let next = now.addingTimeInterval(WidgetConfig.cacheSeconds)
         return Timeline(entries: entries.isEmpty ? [.placeholder] : entries, policy: .after(next))
+    }
+
+    /// "Oma sijainti" follows the latest GPS fix. A chosen favorite keeps its saved coordinates.
+    static func resolve(_ configuration: SelectPlaceIntent) -> WidgetPlace {
+        let store = WidgetStore.shared
+        guard let chosen = configuration.place else { return store.widgetPlace }
+        if chosen.id == WidgetPlace.hereId {
+            if let here = store.here { return here }
+            return WidgetPlace(id: WidgetPlace.hereId, name: chosen.name, lat: chosen.lat, lon: chosen.lon, isHere: true)
+        }
+        if let match = store.favorites.first(where: { $0.id == chosen.id }) { return match }
+        return WidgetPlace(id: chosen.id, name: chosen.name, lat: chosen.lat, lon: chosen.lon, isHere: false)
     }
 
     private func makeEntry(for place: WidgetPlace, snapshot: WidgetWeatherSnapshot?, date: Date) -> WidgetEntry {
@@ -498,7 +505,6 @@ struct WidgetProvider: AppIntentTimelineProvider {
 
 struct SmallWidgetView: View {
     let entry: WidgetEntry
-    @Environment(\.widgetFamily) var family
 
     private var icon: String { WidgetSymbolStyle.sfSymbol(entry.hour?.symbol ?? "unknown") }
     private var temp: String { WidgetFinnishFormat.temp(entry.hour?.temperatureC) }
@@ -865,9 +871,8 @@ struct SuomisaaWidget: Widget {
     }
 }
 
-// MARK: - Control Center Control (iOS 18+)
+// MARK: - Control Center / Lock Screen control (iOS 18, this extension's minimum)
 
-@available(iOS 18.0, *)
 struct OpenSuomisaaIntent: AppIntent {
     static var title: LocalizedStringResource = "Avaa Suomisää"
     static var description: IntentDescription = IntentDescription("Avaa Suomisää-sovelluksen.")
@@ -878,54 +883,42 @@ struct OpenSuomisaaIntent: AppIntent {
     }
 }
 
-@available(iOS 18.0, *)
+private func controlStatus() -> (temp: String, name: String, symbol: String) {
+    let store = WidgetStore.shared
+    let place = store.widgetPlace
+    let hour = store.snapshot(for: place)?.current()
+    let temp = WidgetFinnishFormat.temp(hour?.temperatureC)
+    let symbol = WidgetSymbolStyle.sfSymbol(hour?.symbol ?? "unknown")
+    return (temp, place.name, symbol)
+}
+
 struct SuomisaaControlWidget: ControlWidget {
     static let kind = "SuomisaaControl"
 
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: Self.kind) {
             ControlWidgetButton(action: OpenSuomisaaIntent()) {
-                let store = WidgetStore.shared
-                let place = store.widgetPlace
-                let snapshot = store.snapshot(for: place)
-                let temp = snapshot?.current()?.temperatureC.map { WidgetFinnishFormat.temp($0) } ?? "–°"
-                let symbol = WidgetSymbolStyle.sfSymbol(snapshot?.current()?.symbol ?? "unknown")
-
-                Label {
-                    Text(temp)
-                    Text(place.name)
-                } icon: {
-                    Image(systemName: symbol)
-                }
+                let status = controlStatus()
+                Label("\(status.temp) \(status.name)", systemImage: status.symbol)
             }
         }
         .displayName("Suomisää")
-        .description("Näytä lämpötila ja avaa sovellus.")
+        .description("Lämpötila ja paikka. Napautus avaa sovelluksen.")
     }
 }
 
-@available(iOS 18.0, *)
 struct SuomisaaControlTempOnly: ControlWidget {
     static let kind = "SuomisaaControlTemp"
 
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: Self.kind) {
             ControlWidgetButton(action: OpenSuomisaaIntent()) {
-                let store = WidgetStore.shared
-                let place = store.widgetPlace
-                let snapshot = store.snapshot(for: place)
-                let temp = snapshot?.current()?.temperatureC.map { WidgetFinnishFormat.temp($0) } ?? "–°"
-                let symbol = WidgetSymbolStyle.sfSymbol(snapshot?.current()?.symbol ?? "unknown")
-
-                Label {
-                    Text(temp)
-                } icon: {
-                    Image(systemName: symbol)
-                }
+                let status = controlStatus()
+                Label(status.temp, systemImage: status.symbol)
             }
         }
         .displayName("Suomisää lämpötila")
-        .description("Lämpötila ohjauskeskuksessa.")
+        .description("Lämpötila ohjauskeskuksessa ja lukitusnäytöllä.")
     }
 }
 
@@ -935,10 +928,8 @@ struct SuomisaaControlTempOnly: ControlWidget {
 struct SuomisaaWidgetBundle: WidgetBundle {
     var body: some Widget {
         SuomisaaWidget()
-        if #available(iOS 18.0, *) {
-            SuomisaaControlWidget()
-            SuomisaaControlTempOnly()
-        }
+        SuomisaaControlWidget()
+        SuomisaaControlTempOnly()
     }
 }
 

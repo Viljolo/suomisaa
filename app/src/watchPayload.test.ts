@@ -1,9 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { buildWatchPayload } from "./watchPayload";
+import { appGroupId, buildWatchPayload, sharedStoreKeys } from "./watchPayload";
 
 const hour = (iso: string, t: number) => ({
   time: iso, temperatureC: t, symbol: "rain" as const, precipitationMm: 0.4, precipitationProbability: 60,
   windSpeedMs: 4, windGustMs: 8, windDirectionDeg: 180, humidityPct: 90, pressureHpa: 1000, cloudCoverPct: 100, feelsLikeC: t - 4,
+});
+
+describe("shared store contract", () => {
+  it("keeps the App Group id and UserDefaults keys the widgets decode", () => {
+    expect(appGroupId).toBe("group.com.leaplaboratory.suomisaa");
+    expect(sharedStoreKeys).toEqual({
+      favorites: "suomisaa.watch.favorites",
+      selectedId: "suomisaa.watch.selectedId",
+      here: "suomisaa.watch.here",
+      snapshots: "suomisaa.watch.snapshots",
+      watchPro: "suomisaa.watch.pro",
+    });
+  });
 });
 
 describe("buildWatchPayload", () => {

@@ -19,13 +19,15 @@ interface NativeWatchSync {
 const native = Platform.OS === "ios" ? requireOptionalNativeModule<NativeWatchSync>("SuomisaaWatchSync") : null;
 
 export const watchSyncAvailable = !!native && native.isSupported();
+/** True on iOS builds that include the native module, even with no paired watch. */
+export const sharedSyncAvailable = native != null;
 
 export async function getWatchState(): Promise<WatchSyncState> {
   return native ? native.getState() : { supported: false };
 }
 
 export async function sendToWatch(json: string): Promise<boolean> {
-  if (!native || !watchSyncAvailable) return false;
+  if (!native) return false;
   await native.updateContext(json);
   return true;
 }

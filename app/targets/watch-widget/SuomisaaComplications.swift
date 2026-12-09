@@ -214,11 +214,10 @@ struct CircularFeelsLikeView: View {
 struct CornerTempGaugeView: View {
     let entry: WeatherEntry
 
-    private var icon: String { WeatherSymbolStyle.sfSymbol(entry.hour?.symbol ?? "unknown") }
-
     var body: some View {
-        Image(systemName: icon)
-            .font(.system(size: 22, weight: .semibold))
+        Text(FinnishFormat.temp(entry.hour?.temperatureC))
+            .font(.system(size: 20, weight: .bold, design: .rounded))
+            .minimumScaleFactor(0.5)
             .widgetLabel {
                 if let t = entry.hour?.temperatureC, let range = entry.range {
                     Gauge(value: min(max(t, range.lowerBound), range.upperBound), in: range) {
@@ -232,7 +231,7 @@ struct CornerTempGaugeView: View {
                     }
                     .tint(Gradient(colors: [.cyan, .yellow, .orange]))
                 } else {
-                    Text(FinnishFormat.temp(entry.hour?.temperatureC))
+                    Text(WeatherSymbolStyle.finnish(entry.hour?.symbol ?? "unknown"))
                 }
             }
             .widgetURL(URL(string: "suomisaa-watch://open"))
@@ -244,11 +243,10 @@ struct CornerTempGaugeView: View {
 struct CornerTempPlaceView: View {
     let entry: WeatherEntry
 
-    private var icon: String { WeatherSymbolStyle.sfSymbol(entry.hour?.symbol ?? "unknown") }
-
     var body: some View {
-        Image(systemName: icon)
-            .font(.system(size: 22, weight: .semibold))
+        Text(FinnishFormat.temp(entry.hour?.temperatureC))
+            .font(.system(size: 22, weight: .bold, design: .rounded))
+            .minimumScaleFactor(0.5)
             .widgetLabel {
                 Text("\(FinnishFormat.temp(entry.hour?.temperatureC)) \(entry.place.name)")
             }
@@ -276,11 +274,10 @@ struct CornerTempOnlyView: View {
 struct CornerTempWindView: View {
     let entry: WeatherEntry
 
-    private var icon: String { WeatherSymbolStyle.sfSymbol(entry.hour?.symbol ?? "unknown") }
-
     var body: some View {
-        Image(systemName: icon)
-            .font(.system(size: 22, weight: .semibold))
+        Text(FinnishFormat.temp(entry.hour?.temperatureC))
+            .font(.system(size: 22, weight: .bold, design: .rounded))
+            .minimumScaleFactor(0.5)
             .widgetLabel {
                 Text("\(FinnishFormat.temp(entry.hour?.temperatureC)) · \(FinnishFormat.wind(entry.hour?.windSpeedMs))")
             }

@@ -1,5 +1,7 @@
 import ExpoModulesCore
+import Foundation
 import WatchConnectivity
+import WidgetKit
 
 /// iPhone side of the Watch sync. No accounts, no server: favorites go phone → watch over
 /// WatchConnectivity (latest-state-wins application context).
@@ -52,6 +54,8 @@ final class WatchSessionManager: NSObject, WCSessionDelegate {
   }
 
   func send(_ json: String) throws {
+    // Widgets and the watch read the same suite. Write it even when no watch is paired.
+    AppGroupSync.write(json)
     guard WCSession.isSupported() else { return }
     lock.lock(); latest = json; lock.unlock()
     let session = WCSession.default
@@ -82,4 +86,102 @@ final class WatchSessionManager: NSObject, WCSessionDelegate {
   func sessionWatchStateDidChange(_ session: WCSession) {
     flush()
   }
+}
+
+/// Writes the phone payload into the App Group using the same keys as `SharedStore` in SuomisaaShared.swift
+/// (`suomisaa.watch.*`, dates as epoch seconds). Widgets and the watch decode that shape.
+enum AppGroupSync {
+  static let suiteName = "group.com.leaplaboratory.suomisaa"
+
+  private static let encoder: JSONEncoder = {
+    let encoder = JSONEncoder()
+    encoder.dateEncodingStrategy = .secondsSince1970
+    return encoder
+  }()
+
+  private static let decoder: JSONDecoder = {
+    let decoder = JSONDecoder()
+    decoder.dateDecodingStrategy = .secondsSince1970
+    return decoder
+  }()
+
+  private enum Key {
+    static let favorites = "suomisaa.watch.favorites"
+    static let selectedId = "suomisaa.watch.selectedId"
+    static let here = "suomisaa.watch.here"
+    static let snapshots = "suomisaa.watch.snapshots"
+    static let watchPro = "suomisaa.watch.pro"
+  }
+
+  static func write(_ json: String) {
+    guard let data = json.data(using: .utf8),
+          let payload = try? decoder.decode(PhonePayload.self, from: data),
+          let defaults = UserDefaults(suiteName: suiteName) else { return }
+
+    if let encoded = try? encoder.encode(payload.favorites) {
+      defaults.set(encoded, forKey: Key.favorites)
+    }
+    if let selectedId = payload.selectedId {
+      defaults.set(selectedId, forKey: Key.selectedId)
+    } else {
+      defaults.removeObject(forKey: Key.selectedId)
+    }
+    if let here = payload.here, let encoded = try? encoder.encode(here) {
+      defaults.set(encoded, forKey: Key.here)
+    }
+    if let pro = payload.watchPro {
+      defaults.set(pro, forKey: Key.watchPro)
+    }
+
+    var map = (defaults.data(forKey: Key.snapshots).flatMap { try? decoder.decode([String: WeatherSnapshot].self, from: $0) }) ?? [:]
+    for snapshot in payload.snapshots ?? [] {
+      map[snapshot.place.id] = snapshot
+    }
+    let keep = Set(([payload.here?.id ?? "here"] + payload.favorites.map(\.id)))
+    map = map.filter { keep.contains($0.key) }
+    if let encoded = try? encoder.encode(map) {
+      defaults.set(encoded, forKey: Key.snapshots)
+    }
+
+    WidgetCenter.shared.reloadAllTimelines()
+    if #available(iOS 18.0, *) {
+      ControlCenter.shared.reloadControls(ofKind: "SuomisaaControl")
+      ControlCenter.shared.reloadControls(ofKind: "SuomisaaControlTemp")
+    }
+  }
+}
+
+private struct PhonePlace: Codable {
+  var id: String
+  var name: String
+  var lat: Double
+  var lon: Double
+  var isHere: Bool?
+}
+
+private struct PhoneHour: Codable {
+  var time: Date
+  var temperatureC: Double?
+  var symbol: String
+  var precipitationMm: Double
+  var precipitationProbability: Double?
+  var windSpeedMs: Double?
+  var feelsLikeC: Double?
+}
+
+private struct WeatherSnapshot: Codable {
+  var place: PhonePlace
+  var updatedAt: Date
+  var source: String
+  var hours: [PhoneHour]
+}
+
+private struct PhonePayload: Codable {
+  var v: Int
+  var sentAt: Date
+  var favorites: [PhonePlace]
+  var selectedId: String?
+  var here: PhonePlace?
+  var snapshots: [WeatherSnapshot]?
+  var watchPro: Bool?
 }
