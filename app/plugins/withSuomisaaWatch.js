@@ -7,13 +7,19 @@ const withAppleTargets = require("@bacons/apple-targets/app.plugin");
 
 const TEAM_ID = "DM37J829B6"; // Leap Laboratory / Ville-Juhani (from the App Store provisioning profile)
 
-/** Keeps watch target versions identical to the iPhone app (App Store Connect requirement). */
+/** Keeps watch target versions identical to the iPhone app (App Store Connect requirement).
+ *  The iPhone widget extension is iPhone-only, matching the app (supportsTablet: false). */
 function syncWatchVersions(pbxproj, version, build) {
   return pbxproj.replace(/buildSettings = \{([\s\S]*?)\n\t\t\t\};/g, (block, body) => {
-    if (!/SDKROOT = watchos;/.test(body)) return block;
-    return block
-      .replace(/MARKETING_VERSION = [^;]+;/, `MARKETING_VERSION = ${version};`)
-      .replace(/CURRENT_PROJECT_VERSION = [^;]+;/, `CURRENT_PROJECT_VERSION = ${build};`);
+    if (/SDKROOT = watchos;/.test(body)) {
+      return block
+        .replace(/MARKETING_VERSION = [^;]+;/, `MARKETING_VERSION = ${version};`)
+        .replace(/CURRENT_PROJECT_VERSION = [^;]+;/, `CURRENT_PROJECT_VERSION = ${build};`);
+    }
+    if (/PRODUCT_BUNDLE_IDENTIFIER = [^;]*\.widgets;/.test(body)) {
+      return block.replace(/TARGETED_DEVICE_FAMILY = [^;]+;/, "TARGETED_DEVICE_FAMILY = 1;");
+    }
+    return block;
   });
 }
 
