@@ -14,7 +14,7 @@ const config: ExpoConfig = {
   userInterfaceStyle: "automatic",
   ios: {
     supportsTablet: false,
-    buildNumber: "15",
+    buildNumber: "16",
     bundleIdentifier: brand.appId,
     infoPlist: {
       CFBundleDisplayName: brand.name,
@@ -24,7 +24,7 @@ const config: ExpoConfig = {
   },
   android: {
     package: brand.appId,
-    versionCode: 15,
+    versionCode: 16,
     predictiveBackGestureEnabled: false,
     adaptiveIcon: {
       backgroundColor: "#0F294F",
@@ -39,7 +39,7 @@ const config: ExpoConfig = {
   },
   owner: "viljolos-team",
   extra: { eas: { projectId: "d3be9344-1ca8-4764-91ff-20b4fd2a4f1c" } },
-  plugins: ["expo-router", "@maplibre/maplibre-react-native", ["expo-location", { locationWhenInUsePermission: locationCopy }]],
+  plugins: ["expo-router", "@maplibre/maplibre-react-native", ["expo-location", { locationWhenInUsePermission: locationCopy }], "./plugins/withSuomisaaWatch"],
 };
 
 export default config;

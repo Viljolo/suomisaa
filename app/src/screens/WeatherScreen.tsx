@@ -32,12 +32,21 @@ function smooth() {
   LayoutAnimation.configureNext(LayoutAnimation.create(220, LayoutAnimation.Types.easeInEaseOut, LayoutAnimation.Properties.opacity));
 }
 
+export interface WeatherScreenForecast {
+  place: { name: string; lat: number; lon: number; kind?: string };
+  source: string;
+  issuedAt?: string;
+  current?: import("../../../packages/weather-core/src/types").HourlyPoint;
+  hours: import("../../../packages/weather-core/src/types").HourlyPoint[];
+}
+
 export function WeatherScreen({
   lat,
   lon,
   placeName,
   subtitle,
   notice,
+  placeKind,
   favorites,
   locating,
   onToggleFavorite,
@@ -45,12 +54,14 @@ export function WeatherScreen({
   onLoaded,
   onLocate,
   onPick,
+  onForecastChange,
 }: {
   lat: number;
   lon: number;
   placeName: string;
   subtitle: string | null;
   notice: string | null;
+  placeKind?: "here" | "picked";
   favorites: FavoritesState;
   locating: boolean;
   onToggleFavorite: (action: FavoritesAction) => void;
@@ -59,6 +70,7 @@ export function WeatherScreen({
   onLoaded?: () => void;
   onLocate: () => void;
   onPick: (place: Place) => void;
+  onForecastChange?: (forecast: WeatherScreenForecast | null) => void;
 }) {
   const theme = useTheme();
   const bottomSpace = useBottomSpace();
@@ -131,6 +143,22 @@ export function WeatherScreen({
   useEffect(() => {
     if (weather) onSymbol(weather.current.symbol);
   }, [weather, onSymbol]);
+
+  useEffect(() => {
+    if (!onForecastChange) return;
+    if (!weather) {
+      onForecastChange(null);
+      return;
+    }
+    const modelName = weather.attribution?.[0]?.name ?? "Ilmatieteen laitos";
+    onForecastChange({
+      place: { name: placeName, lat, lon, kind: placeKind },
+      source: modelName,
+      issuedAt: weather.issuedAt,
+      current: weather.current,
+      hours: weather.hours,
+    });
+  }, [weather, placeName, lat, lon, placeKind, onForecastChange]);
 
   const pollenOpen = pollenToggled ?? hasPollen(pollen);
   const snowTitle = snowDepthLabel(snow?.depthCm, now);
