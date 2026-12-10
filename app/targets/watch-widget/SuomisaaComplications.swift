@@ -40,8 +40,15 @@ struct WeatherProvider: TimelineProvider {
         if context.isPreview { completion(.placeholder); return }
         let store = SharedStore.shared
         let place = store.complicationPlace
-        let snapshot = store.snapshot(for: place)
-        completion(Self.makeEntry(for: place, snapshot: snapshot, date: Date()))
+        if let snapshot = store.snapshot(for: place) {
+            completion(Self.makeEntry(for: place, snapshot: snapshot, date: Date()))
+            return
+        }
+        // Nothing cached yet: fetch so the watch face shows a real temperature, not a dash.
+        Task {
+            let snapshot = await WeatherRepository().snapshot(for: place)
+            completion(Self.makeEntry(for: place, snapshot: snapshot, date: Date()))
+        }
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<WeatherEntry>) -> Void) {
@@ -60,7 +67,8 @@ struct WeatherProvider: TimelineProvider {
                 entries.append(WeatherEntry(date: now, place: place, hour: nil, hours: [], range: nil))
             }
             
-            let next = Date().addingTimeInterval(SuomisaaConfig.cacheSeconds)
+            // No data yet (offline, first run): retry soon instead of waiting the full cache window.
+            let next = Date().addingTimeInterval(snapshot == nil ? 10 * 60 : SuomisaaConfig.cacheSeconds)
             completion(Timeline(entries: entries.isEmpty ? [.placeholder] : entries, policy: .after(next)))
         }
     }

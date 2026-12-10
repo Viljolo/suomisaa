@@ -208,7 +208,15 @@ final class WidgetStore: @unchecked Sendable {
     }
 
     init(suiteName: String = WidgetConfig.appGroupId) {
-        defaults = UserDefaults(suiteName: suiteName) ?? .standard
+        // Only use the App Group when this build is actually entitled to it. Without the
+        // entitlement the suite silently drops writes, so fall back to local defaults and
+        // let the widget fetch its own weather.
+        if FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: suiteName) != nil,
+           let shared = UserDefaults(suiteName: suiteName) {
+            defaults = shared
+        } else {
+            defaults = .standard
+        }
     }
 
     private func read<T: Decodable>(_ type: T.Type, _ key: String) -> T? {
@@ -450,7 +458,8 @@ struct WidgetProvider: AppIntentTimelineProvider {
         if context.isPreview { return .placeholder }
         let store = WidgetStore.shared
         let place = Self.resolve(configuration)
-        let snapshot = store.snapshot(for: place)
+        var snapshot = store.snapshot(for: place)
+        if snapshot == nil { snapshot = await WidgetRepository().snapshot(for: place) }
         return makeEntry(for: place, snapshot: snapshot, date: Date())
     }
 
@@ -471,7 +480,8 @@ struct WidgetProvider: AppIntentTimelineProvider {
             entries.append(WidgetEntry(date: now, place: place, hour: nil, hours: [], range: nil))
         }
 
-        let next = now.addingTimeInterval(WidgetConfig.cacheSeconds)
+        // No data yet (offline, first run): retry soon instead of waiting the full cache window.
+        let next = now.addingTimeInterval(snapshot == nil ? 10 * 60 : WidgetConfig.cacheSeconds)
         return Timeline(entries: entries.isEmpty ? [.placeholder] : entries, policy: .after(next))
     }
 

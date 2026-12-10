@@ -5,6 +5,22 @@ export const FEEDBACK_EMAIL = "ville-juhani.karjalainen@leaplaboratory.com";
 export const APP_STORE_ID = "6842390565";
 export const APP_STORE_REVIEW_URL = `https://apps.apple.com/app/id${APP_STORE_ID}?action=write-review`;
 
+/** Public App Store page (Finnish store) that the "Jaa sovellus" row shares. */
+export const APP_STORE_URL = `https://apps.apple.com/fi/app/id${APP_STORE_ID}`;
+
+export interface ShareContent {
+  title: string;
+  message: string;
+  url?: string;
+}
+
+/** Native share sheet content. iOS takes the link from url; Android only reads message. */
+export function shareAppContent(os: string): ShareContent {
+  const text = `Kokeile ${brand.name}-sovellusta, selkeä suomalainen sää iPhonelle ja Apple Watchille:`;
+  if (os === "ios") return { title: brand.name, message: text, url: APP_STORE_URL };
+  return { title: brand.name, message: `${text} ${APP_STORE_URL}` };
+}
+
 export interface FeedbackContext {
   version: string;
   build?: string | null;

@@ -238,7 +238,12 @@ final class SharedStore {
     init(suiteName: String = SuomisaaConfig.appGroupId) {
         // Falls back to standard defaults if the App Group is not provisioned yet:
         // the app keeps working, only the complication cannot see the app's data.
-        defaults = UserDefaults(suiteName: suiteName) ?? .standard
+        if FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: suiteName) != nil,
+           let shared = UserDefaults(suiteName: suiteName) {
+            defaults = shared
+        } else {
+            defaults = .standard
+        }
     }
 
     private func read<T: Decodable>(_ type: T.Type, _ key: String) -> T? {
