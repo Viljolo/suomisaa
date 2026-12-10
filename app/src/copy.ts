@@ -104,6 +104,7 @@ export const copy = {
   feedbackNoMail: (email: string) => `Lähetä palaute osoitteeseen ${email}. Voit kopioida osoitteen leikepöydälle.`,
   feedbackCopiedTitle: "Osoite kopioitu",
   feedbackCopied: (email: string) => `${email} on nyt leikepöydällä.`,
+  shareRow: "Jaa sovellus kaverille",
   rateRow: `Arvostele ${brand.name} App Storessa`,
   inlandMarine: "Ei rannikkohavaintoa aivan lähellä. Aaltoennuste on mallin arvio.",
   theme: "Teema",
