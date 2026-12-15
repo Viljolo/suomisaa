@@ -21,3 +21,5 @@ app/dist/
 ios/
 android/
 credentials.json
+app/targets/*/Info.plist
+app/targets/*/Assets.xcassets

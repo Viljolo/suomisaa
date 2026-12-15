@@ -21,6 +21,8 @@ import { WeatherScreen } from "../screens/WeatherScreen";
 import { skyTheme } from "../theme";
 import type { WeatherSymbol } from "../../../packages/weather-core/src/types";
 import { ThemeProvider, useThemeMode } from "../theme-context";
+import { useWatchSync } from "../useWatchSync";
+import type { WatchForecastInput } from "../watchPayload";
 
 interface PlaceFix {
   name: string;
@@ -61,6 +63,13 @@ export default function Home() {
   const [locating, setLocating] = useState(false);
   const [recenterKey, setRecenterKey] = useState(0);
   const locatingRef = useRef(false);
+  const [watchForecast, setWatchForecast] = useState<WatchForecastInput | null>(null);
+
+  useWatchSync({
+    favorites,
+    here: place.kind === "here" ? { name: place.name, lat: place.lat, lon: place.lon } : null,
+    forecast: watchForecast,
+  });
 
   const goRef = useRef<(next: number, animated?: boolean) => void>(() => undefined);
   goRef.current = (next: number, animated = true) => {
@@ -268,6 +277,7 @@ export default function Home() {
                   placeName={place.name}
                   subtitle={place.subtitle}
                   notice={place.notice}
+                  placeKind={place.kind}
                   favorites={favorites}
                   locating={locating}
                   onToggleFavorite={dispatch}
@@ -275,6 +285,7 @@ export default function Home() {
                   onLoaded={onWeatherLoaded}
                   onLocate={onLocate}
                   onPick={(next: Place) => pick(next)}
+                  onForecastChange={setWatchForecast}
                 />
               </View>
               <View style={pageStyle}>

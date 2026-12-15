@@ -1,10 +1,10 @@
 import * as Clipboard from "expo-clipboard";
 import Constants from "expo-constants";
 import * as StoreReview from "expo-store-review";
-import { Alert, Linking, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Linking, Platform, Pressable, Share, StyleSheet, Text, View } from "react-native";
 import brand from "../../../brand.config.json";
 import { copy } from "../copy";
-import { APP_STORE_REVIEW_URL, FEEDBACK_EMAIL, feedbackMailto } from "../feedback";
+import { APP_STORE_REVIEW_URL, FEEDBACK_EMAIL, feedbackMailto, shareAppContent } from "../feedback";
 import { useTheme, useThemeMode, type ThemeMode } from "../theme-context";
 import { ChevronIcon } from "./Icons";
 import { Glass } from "./Glass";
@@ -49,6 +49,20 @@ export function sendFeedback() {
     { text: copy.feedbackCopy, onPress: () => void copyEmail() },
     { text: copy.cancel, style: "cancel" },
   ]);
+}
+
+/** Opens the native share sheet with the App Store link. */
+export async function shareApp() {
+  const content = shareAppContent(Platform.OS);
+  try {
+    if (Platform.OS === "web" && typeof navigator !== "undefined" && "share" in navigator) {
+      await navigator.share({ title: content.title, text: content.message, url: content.url });
+      return;
+    }
+    await Share.share(content, { subject: content.title, dialogTitle: copy.shareRow });
+  } catch {
+    // Share sheet dismissed or unavailable: nothing to do.
+  }
 }
 
 export async function rateApp() {
@@ -104,6 +118,7 @@ export function AboutCard() {
   const theme = useTheme();
   const { version, build } = appVersion();
   const rows = [
+    { id: "about-share", label: copy.shareRow, onPress: () => void shareApp() },
     { id: "about-feedback", label: copy.feedbackRow, onPress: sendFeedback },
     { id: "about-rate", label: copy.rateRow, onPress: () => void rateApp() },
   ];
