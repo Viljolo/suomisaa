@@ -127,7 +127,7 @@ export function FavoritesScreen({
             />
           ))
         )}
-        <AboutCard />
+        <AboutCard language={false} />
       </View>
     </ScrollView>
   );

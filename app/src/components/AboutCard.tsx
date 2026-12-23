@@ -5,7 +5,9 @@ import { Alert, Linking, Platform, Pressable, Share, StyleSheet, Text, View } fr
 import brand from "../../../brand.config.json";
 import { copy } from "../copy";
 import { APP_STORE_REVIEW_URL, FEEDBACK_EMAIL, feedbackMailto, shareAppContent } from "../feedback";
-import { useTheme, useThemeMode, type ThemeMode } from "../theme-context";
+import { useLocale } from "../i18n/locale-context";
+import type { LanguagePreference } from "../i18n/runtime";
+import { useTheme, useThemeMode } from "../theme-context";
 import { ChevronIcon } from "./Icons";
 import { Glass } from "./Glass";
 
@@ -77,21 +79,26 @@ export async function rateApp() {
   }
 }
 
-const THEME_OPTIONS: Array<{ id: ThemeMode; testID: string; label: string }> = [
-  { id: "auto", testID: "theme-auto", label: copy.themeAuto },
-  { id: "light", testID: "theme-light", label: copy.themeLight },
-  { id: "dark", testID: "theme-dark", label: copy.themeDark },
-];
-
-function ThemePicker() {
+function SegmentedPicker<T extends string>({
+  testID,
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  testID: string;
+  label: string;
+  value: T;
+  options: Array<{ id: T; testID: string; label: string }>;
+  onChange: (next: T) => void;
+}) {
   const theme = useTheme();
-  const { mode, setMode } = useThemeMode();
   return (
-    <View testID="theme-picker" style={styles.themeBlock}>
-      <Text style={[styles.themeLabel, { color: theme.primary }]}>{copy.theme}</Text>
+    <View testID={testID} style={styles.themeBlock}>
+      <Text style={[styles.themeLabel, { color: theme.primary }]}>{label}</Text>
       <View style={[styles.segment, { backgroundColor: theme.track, borderColor: theme.pillBorder }]}>
-        {THEME_OPTIONS.map((option) => {
-          const selected = mode === option.id;
+        {options.map((option) => {
+          const selected = value === option.id;
           return (
             <Pressable
               key={option.id}
@@ -99,10 +106,10 @@ function ThemePicker() {
               accessibilityRole="button"
               accessibilityState={{ selected }}
               accessibilityLabel={option.label}
-              onPress={() => setMode(option.id)}
+              onPress={() => onChange(option.id)}
               style={[styles.segmentItem, selected ? { backgroundColor: theme.surface, borderColor: theme.pillBorder } : null]}
             >
-              <Text style={[styles.segmentText, { color: selected ? theme.primary : theme.ink, fontWeight: selected ? "800" : "600" }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.55}>
+              <Text style={[styles.segmentText, { color: selected ? theme.primary : theme.ink, fontWeight: selected ? "800" : "600" }]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.55}>
                 {option.label}
               </Text>
             </Pressable>
@@ -113,8 +120,42 @@ function ThemePicker() {
   );
 }
 
-/** "Tietoja ja palaute": theme, feedback by email and a manual App Store rating row. */
-export function AboutCard() {
+function ThemePicker() {
+  const { mode, setMode } = useThemeMode();
+  return (
+    <SegmentedPicker
+      testID="theme-picker"
+      label={copy.theme}
+      value={mode}
+      onChange={setMode}
+      options={[
+        { id: "auto", testID: "theme-auto", label: copy.themeAuto },
+        { id: "light", testID: "theme-light", label: copy.themeLight },
+        { id: "dark", testID: "theme-dark", label: copy.themeDark },
+      ]}
+    />
+  );
+}
+
+function LanguagePicker() {
+  const { preference, setPreference } = useLocale();
+  return (
+    <SegmentedPicker<LanguagePreference>
+      testID="language-picker"
+      label={copy.language}
+      value={preference}
+      onChange={setPreference}
+      options={[
+        { id: "system", testID: "language-system", label: copy.languageSystem },
+        { id: "fi", testID: "language-fi", label: copy.languageFi },
+        { id: "en", testID: "language-en", label: copy.languageEn },
+      ]}
+    />
+  );
+}
+
+/** "Tietoja ja palaute": language, theme, feedback by email and a manual App Store rating row. */
+export function AboutCard({ language = true }: { language?: boolean }) {
   const theme = useTheme();
   const { version, build } = appVersion();
   const rows = [
@@ -124,6 +165,7 @@ export function AboutCard() {
   ];
   return (
     <Glass style={styles.card}>
+      {language ? <LanguagePicker /> : null}
       <ThemePicker />
       <Text style={[styles.title, { color: theme.primary }]}>{copy.aboutTitle}</Text>
       {rows.map((row, index) => (

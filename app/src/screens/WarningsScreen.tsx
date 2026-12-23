@@ -6,6 +6,8 @@ import { getJson, severityColor, useFixtures, type WarningsResponse } from "../a
 import { fixtureWarnings } from "../fixtures";
 import { copy } from "../copy";
 import { dayClock } from "../format";
+import { warningBadge } from "../i18n/display";
+import { useLocale } from "../i18n/locale-context";
 import { Glass } from "../components/Glass";
 import { CheckIcon, ChevronIcon, SeverityIcon } from "../components/Icons";
 import { useBottomSpace } from "../layout";
@@ -31,6 +33,7 @@ export function WarningsScreen({
   favorites?: Favorite[];
 }) {
   const theme = useTheme();
+  const { language } = useLocale();
   const bottomSpace = useBottomSpace();
   const [data, setData] = useState<PlacedWarning[] | null>(null);
   const [open, setOpen] = useState<string | null>(null);
@@ -63,8 +66,8 @@ export function WarningsScreen({
                 name: target.name,
                 body:
                   index === 0
-                    ? await getJson<WarningsResponse>(`/api/v1/warnings?lat=${target.lat}&lon=${target.lon}`)
-                    : await getJson<WarningsResponse>(`/api/v1/warnings?lat=${target.lat}&lon=${target.lon}`).catch(() => null),
+                    ? await getJson<WarningsResponse>(`/api/v1/warnings?lat=${target.lat}&lon=${target.lon}&lang=${language}`)
+                    : await getJson<WarningsResponse>(`/api/v1/warnings?lat=${target.lat}&lon=${target.lon}&lang=${language}`).catch(() => null),
               })),
             );
         const merged = mergeWarningResponses(responses);
@@ -78,7 +81,7 @@ export function WarningsScreen({
     return () => {
       cancelled = true;
     };
-  }, [targetKey, attempt]);
+  }, [targetKey, attempt, language]);
 
   const groups = useMemo(() => groupWarnings(data ?? [], placeName, copy.marine), [data, placeName]);
 
@@ -122,7 +125,7 @@ export function WarningsScreen({
                       testID={cardIndex >= 0 ? `warning-card-${cardIndex}` : `warning-card-${warning.id}`}
                       accessibilityRole="button"
                       accessibilityState={{ expanded }}
-                      accessibilityLabel={`${warning.badge} ${warning.event}`}
+                      accessibilityLabel={`${warningBadge(warning.color, warning.badge)} ${warning.event}`}
                       onPress={() => setOpen(expanded ? null : warning.id)}
                     >
                       <Glass style={styles.card}>
@@ -131,7 +134,7 @@ export function WarningsScreen({
                           <View style={styles.row}>
                             <View style={[styles.badge, { backgroundColor: color }]}>
                               <SeverityIcon size={13} color={CHIP_TEXT[warning.severity] ?? "#FFFFFF"} />
-                              <Text style={[styles.badgeText, { color: CHIP_TEXT[warning.severity] ?? "#1A1204" }]}>{warning.badge}</Text>
+                              <Text style={[styles.badgeText, { color: CHIP_TEXT[warning.severity] ?? "#1A1204" }]}>{warningBadge(warning.color, warning.badge)}</Text>
                             </View>
                             <Text style={[styles.event, { color: theme.ink }]}>{warning.event}</Text>
                             <ChevronIcon color={theme.muted} size={16} direction={expanded ? "up" : "down"} />
@@ -148,6 +151,7 @@ export function WarningsScreen({
                               {dayClock(warning.onset)} – {dayClock(warning.expires)}
                             </Text>
                           </View>
+                          {warning.originalText ? <Text style={[styles.preview, { color: theme.ink }]}>{copy.warningOriginal}</Text> : null}
                           {expanded ? (
                             <View testID={cardIndex >= 0 ? `warning-body-${cardIndex}` : `warning-body-${warning.id}`}>
                               {warning.description ? <Text style={[styles.description, { color: theme.ink }]}>{warning.description}</Text> : null}

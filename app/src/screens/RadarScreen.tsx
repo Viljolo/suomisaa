@@ -13,14 +13,16 @@ import { RightRail } from "../components/RightRail";
 import { TAB_BAR_HEIGHT, useTabBarBottom, useRightRailBottom } from "../layout";
 import { useTheme } from "../theme-context";
 
-const KIND_LABEL = {
-  observed: copy.observed,
-  forecast: copy.forecast,
-  nowcast: copy.nowcast,
-} as const;
+function kindLabel(kind: "observed" | "forecast" | "nowcast"): string {
+  if (kind === "forecast") return copy.forecast;
+  if (kind === "nowcast") return copy.nowcast;
+  return copy.observed;
+}
 
 /** Rain intensity pills: the exact colours of the radar tiles (see RAIN_CLASSES / radarSld). */
-export const RAIN_LEGEND = RAIN_CLASSES.map((item, index) => ({ label: copy.legendRain[index], color: item.color }));
+export function rainLegend() {
+  return RAIN_CLASSES.map((item, index) => ({ label: copy.legendRain[index], color: item.color }));
+}
 
 export function RadarScreen({
   lat,
@@ -38,6 +40,7 @@ export function RadarScreen({
   const theme = useTheme();
   const tabBottom = useTabBarBottom();
   const railBottom = useRightRailBottom(86);
+  const legend = rainLegend();
   const [radar, setRadar] = useState<RadarResponse | null>(null);
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -102,13 +105,13 @@ export function RadarScreen({
         <View
           testID="radar-legend"
           accessibilityRole="text"
-          accessibilityLabel={`${copy.legendRainUnit}: ${RAIN_LEGEND.map((item) => item.label).join(", ")}`}
+          accessibilityLabel={`${copy.legendRainUnit}: ${legend.map((item) => item.label).join(", ")}`}
           style={[styles.legendBar, { backgroundColor: theme.pill, borderColor: theme.pillBorder, maxWidth: Math.max(240, screenWidth - 24) }]}
         >
           <Text style={[styles.legendUnit, { color: theme.ink }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
             {copy.legendRainUnit}
           </Text>
-          {RAIN_LEGEND.map((item) => (
+          {legend.map((item) => (
             <View key={item.label} style={styles.legendItem}>
               <View style={[styles.swatch, { backgroundColor: item.color }]} />
               <Text style={[styles.legendText, { color: theme.ink }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
@@ -159,7 +162,7 @@ export function RadarScreen({
             <View style={styles.timeRow}>
               <Text style={[styles.time, { color: theme.ink }]}>{frame ? `${dayPrefix}${hourLabel(frame.time)}` : "–"}</Text>
               <Text testID="radar-kind" style={[styles.kind, { color: frame?.kind === "observed" ? theme.muted : theme.accent }]}>
-                {frame ? KIND_LABEL[frame.kind] : copy.tabs.radar}
+                {frame ? kindLabel(frame.kind) : copy.tabs.radar}
               </Text>
             </View>
             <View

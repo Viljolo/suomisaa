@@ -9,10 +9,10 @@ import { useTheme } from "../theme-context";
 import { TabIcon } from "./Icons";
 
 const TABS = [
-  { id: "tab-weather", icon: "weather", label: copy.tabs.weather },
-  { id: "tab-radar", icon: "radar", label: copy.tabs.radar },
-  { id: "tab-warnings", icon: "warnings", label: copy.tabs.warnings },
-  { id: "tab-favorites", icon: "favorites", label: copy.tabs.favorites },
+  { id: "tab-weather", icon: "weather", key: "weather" },
+  { id: "tab-radar", icon: "radar", key: "radar" },
+  { id: "tab-warnings", icon: "warnings", key: "warnings" },
+  { id: "tab-favorites", icon: "favorites", key: "favorites" },
 ] as const;
 
 const PAD = 5;
@@ -78,19 +78,20 @@ export function TabBar({
             {TABS.map((tab, tabIndex) => {
               const active = tabIndex === index;
               const color = active ? theme.primary : theme.tabMuted;
+              const label = copy.tabs[tab.key];
               return (
                 <Pressable
                   key={tab.id}
                   testID={tab.id}
                   accessibilityRole="tab"
-                  accessibilityLabel={tab.label}
+                  accessibilityLabel={label}
                   accessibilityState={{ selected: active }}
                   onPress={() => snapTo(tabIndex)}
                   style={styles.tab}
                 >
                   <TabIcon name={tab.icon} color={color} size={22} />
                   <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.label, { color, fontWeight: active ? "800" : "600" }]}>
-                    {tab.label}
+                    {label}
                   </Text>
                 </Pressable>
               );

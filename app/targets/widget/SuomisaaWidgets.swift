@@ -25,6 +25,24 @@ enum WidgetConfig {
     static let widgetKind = "SuomisaaWidget"
 }
 
+
+// MARK: - Language (App Group, then device)
+
+enum WidgetLanguage {
+    static var isFinnish: Bool {
+        if let stored = UserDefaults(suiteName: WidgetConfig.appGroupId)?.string(forKey: "suomisaa.language"),
+           stored == "fi" || stored == "en" {
+            return stored == "fi"
+        }
+        let device = Locale.preferredLanguages.first?.lowercased() ?? "en"
+        return device.hasPrefix("fi")
+    }
+}
+
+enum WidgetL10n {
+    static func t(_ fi: String, _ en: String) -> String { WidgetLanguage.isFinnish ? fi : en }
+}
+
 // MARK: - Models (shared with watch via App Group)
 
 struct WidgetPlace: Codable, Hashable, Identifiable, Sendable {
@@ -105,17 +123,17 @@ enum WidgetSymbolStyle {
 
     static func finnish(_ symbol: String) -> String {
         switch symbol {
-        case "clear": return "Selkeää"
-        case "partly": return "Puolipilvistä"
-        case "cloudy": return "Pilvistä"
-        case "fog": return "Sumua"
-        case "drizzle": return "Tihkua"
-        case "rain": return "Sadetta"
-        case "showers": return "Kuuroja"
-        case "snow": return "Lunta"
-        case "sleet": return "Räntää"
-        case "thunder": return "Ukkosta"
-        default: return "Sää"
+        case "clear": return WidgetL10n.t("Selkeää", "Clear")
+        case "partly": return WidgetL10n.t("Puolipilvistä", "Partly cloudy")
+        case "cloudy": return WidgetL10n.t("Pilvistä", "Cloudy")
+        case "fog": return WidgetL10n.t("Sumua", "Fog")
+        case "drizzle": return WidgetL10n.t("Tihkua", "Drizzle")
+        case "rain": return WidgetL10n.t("Sadetta", "Rain")
+        case "showers": return WidgetL10n.t("Kuuroja", "Showers")
+        case "snow": return WidgetL10n.t("Lunta", "Snow")
+        case "sleet": return WidgetL10n.t("Räntää", "Sleet")
+        case "thunder": return WidgetL10n.t("Ukkosta", "Thunder")
+        default: return WidgetL10n.t("Sää", "Weather")
         }
     }
 
@@ -158,7 +176,7 @@ enum WidgetFinnishFormat {
         if value <= 0 { return "0 mm" }
         let v = value < 0.1 ? 0.1 : value
         let formatter = NumberFormatter()
-        formatter.locale = Locale(identifier: "fi_FI")
+        formatter.locale = Locale(identifier: WidgetLanguage.isFinnish ? "fi_FI" : "en_GB")
         formatter.numberStyle = .decimal
         formatter.maximumFractionDigits = 1
         return "\(formatter.string(from: NSNumber(value: v)) ?? "0") mm"
@@ -179,7 +197,8 @@ enum WidgetFinnishFormat {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = helsinki
         let c = cal.dateComponents([.hour, .minute], from: date)
-        return String(format: "%d.%02d", c.hour ?? 0, c.minute ?? 0)
+        let separator = WidgetLanguage.isFinnish ? "." : ":"
+        return String(format: "%d\(separator)%02d", c.hour ?? 0, c.minute ?? 0)
     }
 }
 
@@ -387,7 +406,7 @@ struct PlaceQuery: EntityQuery {
         return identifiers.compactMap { id -> PlaceEntity? in
             if id == "here" {
                 let place = store.here ?? .fallback
-                return PlaceEntity(id: "here", name: "Oma sijainti", lat: place.lat, lon: place.lon)
+                return PlaceEntity(id: "here", name: WidgetL10n.t("Oma sijainti", "Current location"), lat: place.lat, lon: place.lon)
             }
             if let fav = store.favorites.first(where: { $0.id == id }) {
                 return PlaceEntity(id: fav.id, name: fav.name, lat: fav.lat, lon: fav.lon)
@@ -398,7 +417,7 @@ struct PlaceQuery: EntityQuery {
 
     func suggestedEntities() async throws -> [PlaceEntity] {
         let store = WidgetStore.shared
-        var results = [PlaceEntity(id: "here", name: "Oma sijainti", lat: store.here?.lat ?? WidgetConfig.defaultLat, lon: store.here?.lon ?? WidgetConfig.defaultLon)]
+        var results = [PlaceEntity(id: "here", name: WidgetL10n.t("Oma sijainti", "Current location"), lat: store.here?.lat ?? WidgetConfig.defaultLat, lon: store.here?.lon ?? WidgetConfig.defaultLon)]
         for fav in store.favorites {
             results.append(PlaceEntity(id: fav.id, name: fav.name, lat: fav.lat, lon: fav.lon))
         }
@@ -606,7 +625,7 @@ struct MediumWidgetView: View {
                         .foregroundColor(.white.opacity(0.8))
 
                     if let hour = entry.hour {
-                        Text("Tuntuu \(WidgetFinnishFormat.temp(hour.feelsLikeC)) · \(WidgetFinnishFormat.wind(hour.windSpeedMs))")
+                        Text("\(WidgetL10n.t("Tuntuu", "Feels")) \(WidgetFinnishFormat.temp(hour.feelsLikeC)) · \(WidgetFinnishFormat.wind(hour.windSpeedMs))")
                             .font(.caption2)
                             .foregroundColor(.white.opacity(0.7))
                     }
@@ -681,9 +700,9 @@ struct LargeWidgetView: View {
 
                     if let hour = entry.hour {
                         VStack(alignment: .trailing, spacing: 4) {
-                            DetailRow(icon: "thermometer.medium", label: "Tuntuu", value: WidgetFinnishFormat.temp(hour.feelsLikeC))
-                            DetailRow(icon: "wind", label: "Tuuli", value: WidgetFinnishFormat.wind(hour.windSpeedMs))
-                            DetailRow(icon: "drop.fill", label: "Sade", value: WidgetFinnishFormat.percent(hour.precipitationProbability))
+                            DetailRow(icon: "thermometer.medium", label: WidgetL10n.t("Tuntuu", "Feels"), value: WidgetFinnishFormat.temp(hour.feelsLikeC))
+                            DetailRow(icon: "wind", label: WidgetL10n.t("Tuuli", "Wind"), value: WidgetFinnishFormat.wind(hour.windSpeedMs))
+                            DetailRow(icon: "drop.fill", label: WidgetL10n.t("Sade", "Rain"), value: WidgetFinnishFormat.percent(hour.precipitationProbability))
                         }
                     }
                 }
@@ -691,7 +710,7 @@ struct LargeWidgetView: View {
 
                 Divider().background(Color.white.opacity(0.2))
 
-                Text("Seuraavat tunnit")
+                Text(WidgetL10n.t("Seuraavat tunnit", "Next hours"))
                     .font(.caption.weight(.semibold))
                     .foregroundColor(.white.opacity(0.7))
 
@@ -783,7 +802,7 @@ struct LockScreenRectangularView: View {
             }
 
             if let hour = entry.hour {
-                Text("Tuntuu \(WidgetFinnishFormat.temp(hour.feelsLikeC)) · \(WidgetFinnishFormat.wind(hour.windSpeedMs))")
+                Text("\(WidgetL10n.t("Tuntuu", "Feels")) \(WidgetFinnishFormat.temp(hour.feelsLikeC)) · \(WidgetFinnishFormat.wind(hour.windSpeedMs))")
                     .font(.footnote)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
@@ -868,8 +887,8 @@ struct SuomisaaWidget: Widget {
         AppIntentConfiguration(kind: kind, intent: SelectPlaceIntent.self, provider: WidgetProvider()) { entry in
             SuomisaaWidgetView(entry: entry)
         }
-        .configurationDisplayName("Suomisää")
-        .description("Lämpötila ja sääennuste kotinäytölle ja lukitusnäytölle.")
+        .configurationDisplayName(WidgetL10n.t("Suomisää", "Suomisää"))
+        .description(WidgetL10n.t("Lämpötila ja sääennuste kotinäytölle ja lukitusnäytölle.", "Temperature and forecast for the Home Screen and Lock Screen."))
         .supportedFamilies([
             .systemSmall,
             .systemMedium,
@@ -912,8 +931,8 @@ struct SuomisaaControlWidget: ControlWidget {
                 Label("\(status.temp) \(status.name)", systemImage: status.symbol)
             }
         }
-        .displayName("Suomisää")
-        .description("Lämpötila ja paikka. Napautus avaa sovelluksen.")
+        .displayName(WidgetL10n.t("Suomisää", "Suomisää"))
+        .description(WidgetL10n.t("Lämpötila ja paikka. Napautus avaa sovelluksen.", "Temperature and place. Tap to open the app."))
     }
 }
 
@@ -927,8 +946,8 @@ struct SuomisaaControlTempOnly: ControlWidget {
                 Label(status.temp, systemImage: status.symbol)
             }
         }
-        .displayName("Suomisää lämpötila")
-        .description("Lämpötila ohjauskeskuksessa ja lukitusnäytöllä.")
+        .displayName(WidgetL10n.t("Suomisää lämpötila", "Suomisää temperature"))
+        .description(WidgetL10n.t("Lämpötila ohjauskeskuksessa ja lukitusnäytöllä.", "Temperature in Control Center and on the Lock Screen."))
     }
 }
 

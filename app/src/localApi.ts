@@ -75,7 +75,8 @@ export async function localGetJson(path: string, svc: WeatherService = shared())
     }
     case "/api/v1/warnings": {
       const { lat, lon } = coords(query);
-      return svc.warnings(lat, lon);
+      const language = query.get("lang") === "en" ? "en" : "fi";
+      return svc.warnings(lat, lon, language);
     }
     case "/api/v1/places":
       return svc.places(query.get("q") ?? "");

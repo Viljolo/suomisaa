@@ -197,9 +197,9 @@ export class WeatherService {
     };
   }
 
-  async warnings(lat: number, lon: number): Promise<Record<string, unknown>> {
+  async warnings(lat: number, lon: number, language: "fi" | "en" = "fi"): Promise<Record<string, unknown>> {
     const xml = await this.xml("https://alerts.fmi.fi/cap/feed/atom_fi-FI.xml", 5 * 60 * 1000);
-    const selected = selectWarnings(parseCapWarnings(xml, this.now()), lat, lon);
+    const selected = selectWarnings(parseCapWarnings(xml, this.now(), language), lat, lon);
     return {
       issuedAt: this.now().toISOString(),
       warnings: selected.map(toWarningView),

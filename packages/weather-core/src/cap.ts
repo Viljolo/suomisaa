@@ -47,27 +47,32 @@ function text(value: unknown): string {
   return "";
 }
 
-function pickInfo(infos: CapInfo[]): CapInfo | null {
+function pickInfo(infos: CapInfo[], language: "fi" | "en"): { info: CapInfo; original: boolean } | null {
   if (!infos.length) return null;
-  return (
+  const preferred = infos.find((info) => text(info.language).toLowerCase().startsWith(language));
+  if (preferred) return { info: preferred, original: false };
+  const fallback =
     infos.find((info) => text(info.language).toLowerCase().startsWith("fi")) ??
-    infos[0]
-  );
+    infos[0];
+  return { info: fallback, original: language === "en" };
 }
 
 function namedValues(info: CapInfo): NamedValue[] {
   return [...asArray(info.parameter), ...asArray(info.eventCode)];
 }
 
-function severityFrom(info: CapInfo, color: Warning["color"]): { severity: WarningSeverity; badge: string } {
-  if (color === "yellow") return { severity: "minor", badge: "Keltainen" };
-  if (color === "orange") return { severity: "severe", badge: "Oranssi" };
-  if (color === "red") return { severity: "extreme", badge: "Punainen" };
+function severityFrom(info: CapInfo, color: Warning["color"], language: "fi" | "en"): { severity: WarningSeverity; badge: string } {
+  const badges = language === "en"
+    ? { yellow: "Yellow", orange: "Orange", red: "Red" }
+    : { yellow: "Keltainen", orange: "Oranssi", red: "Punainen" };
+  if (color === "yellow") return { severity: "minor", badge: badges.yellow };
+  if (color === "orange") return { severity: "severe", badge: badges.orange };
+  if (color === "red") return { severity: "extreme", badge: badges.red };
   const raw = text(info.severity).toLowerCase();
-  if (raw === "extreme") return { severity: "extreme", badge: "Punainen" };
-  if (raw === "severe") return { severity: "severe", badge: "Oranssi" };
-  if (raw === "moderate") return { severity: "moderate", badge: "Keltainen" };
-  return { severity: "minor", badge: "Keltainen" };
+  if (raw === "extreme") return { severity: "extreme", badge: badges.red };
+  if (raw === "severe") return { severity: "severe", badge: badges.orange };
+  if (raw === "moderate") return { severity: "moderate", badge: badges.yellow };
+  return { severity: "minor", badge: badges.yellow };
 }
 
 function parsePolygon(raw: string): Array<{ lat: number; lon: number }> {
@@ -88,7 +93,7 @@ const SEVERITY_RANK: Record<WarningSeverity, number> = {
   minor: 3,
 };
 
-export function parseCapWarnings(xml: string, now: Date): Warning[] {
+export function parseCapWarnings(xml: string, now: Date, language: "fi" | "en" = "fi"): Warning[] {
   const doc = parser.parse(xml) as { feed?: { entry?: Array<{ id?: string; content?: { alert?: CapAlert } }> } };
   const entries = asArray(doc.feed?.entry);
   const warnings: Warning[] = [];
@@ -97,22 +102,28 @@ export function parseCapWarnings(xml: string, now: Date): Warning[] {
     if (!alert) continue;
     if (text(alert.status) && text(alert.status) !== "Actual") continue;
     if (text(alert.msgType) === "Cancel") continue;
-    const info = pickInfo(asArray(alert.info));
-    if (!info) continue;
+    const infos = asArray(alert.info);
+    const picked = pickInfo(infos, language);
+    if (!picked) continue;
+    const info = picked.info;
     const expires = text(info.expires);
     if (expires && new Date(expires).getTime() <= now.getTime()) continue;
-    const values = namedValues(info);
+    const values = infos.flatMap((item) => namedValues(item));
     const colorRaw = text(values.find((item) => text(item.valueName) === "color")?.value).toLowerCase();
     const color: Warning["color"] =
       colorRaw === "yellow" || colorRaw === "orange" || colorRaw === "red" ? colorRaw : "unknown";
     const codes = values.map((item) => text(item.value));
     const event = text(info.event);
+    const anyEvent = infos.map((item) => text(item.event)).join(" ");
     const marine =
       codes.includes("seaWind") ||
       codes.includes("seaWave") ||
-      /merelle|merialue/i.test(event);
-    const { severity, badge } = severityFrom(info, color);
-    const areas = asArray(info.area);
+      /merelle|merialue|sea wind|for sea|wave warning/i.test(anyEvent);
+    const { severity, badge } = severityFrom(info, color, language);
+    const chosenAreas = asArray(info.area);
+    const areas = chosenAreas.some((area) => text(area.areaDesc) || asArray(area.polygon).length)
+      ? chosenAreas
+      : asArray((infos.find((item) => text(item.language).toLowerCase().startsWith("fi")) ?? infos[0])?.area);
     warnings.push({
       id: text(alert.identifier) || text(entry.id),
       event,
@@ -127,6 +138,8 @@ export function parseCapWarnings(xml: string, now: Date): Warning[] {
       description: text(info.description),
       instruction: text(info.instruction) || null,
       polygons: areas.flatMap((area) => asArray(area.polygon).map(parsePolygon).filter((ring) => ring.length >= 3)),
+      textLanguage: text(info.language) || undefined,
+      originalText: picked.original || undefined,
     });
   }
   return warnings;
