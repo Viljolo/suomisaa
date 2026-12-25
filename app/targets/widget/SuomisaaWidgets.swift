@@ -888,7 +888,7 @@ struct SuomisaaWidget: Widget {
             SuomisaaWidgetView(entry: entry)
         }
         .configurationDisplayName(WidgetL10n.t("Suomisää", "Suomisää"))
-        .description(WidgetL10n.t("Lämpötila ja sääennuste kotinäytölle ja lukitusnäytölle.", "Temperature and forecast for the Home Screen and Lock Screen."))
+        .description(LocalizedStringResource(stringLiteral: WidgetL10n.t("Lämpötila ja sääennuste kotinäytölle ja lukitusnäytölle.", "Temperature and forecast for the Home Screen and Lock Screen.")))
         .supportedFamilies([
             .systemSmall,
             .systemMedium,
@@ -931,8 +931,8 @@ struct SuomisaaControlWidget: ControlWidget {
                 Label("\(status.temp) \(status.name)", systemImage: status.symbol)
             }
         }
-        .displayName(WidgetL10n.t("Suomisää", "Suomisää"))
-        .description(WidgetL10n.t("Lämpötila ja paikka. Napautus avaa sovelluksen.", "Temperature and place. Tap to open the app."))
+        .displayName(LocalizedStringResource(stringLiteral: WidgetL10n.t("Suomisää", "Suomisää")))
+        .description(LocalizedStringResource(stringLiteral: WidgetL10n.t("Lämpötila ja paikka. Napautus avaa sovelluksen.", "Temperature and place. Tap to open the app.")))
     }
 }
 
@@ -946,8 +946,8 @@ struct SuomisaaControlTempOnly: ControlWidget {
                 Label(status.temp, systemImage: status.symbol)
             }
         }
-        .displayName(WidgetL10n.t("Suomisää lämpötila", "Suomisää temperature"))
-        .description(WidgetL10n.t("Lämpötila ohjauskeskuksessa ja lukitusnäytöllä.", "Temperature in Control Center and on the Lock Screen."))
+        .displayName(LocalizedStringResource(stringLiteral: WidgetL10n.t("Suomisää lämpötila", "Suomisää temperature")))
+        .description(LocalizedStringResource(stringLiteral: WidgetL10n.t("Lämpötila ohjauskeskuksessa ja lukitusnäytöllä.", "Temperature in Control Center and on the Lock Screen.")))
     }
 }
 
