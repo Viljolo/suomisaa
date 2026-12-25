@@ -15,6 +15,7 @@ describe("shared store contract", () => {
       here: "suomisaa.watch.here",
       snapshots: "suomisaa.watch.snapshots",
       watchPro: "suomisaa.watch.pro",
+      language: "suomisaa.language",
     });
   });
 });

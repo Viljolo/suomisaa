@@ -35,6 +35,7 @@ export const sharedStoreKeys = {
   here: "suomisaa.watch.here",
   snapshots: "suomisaa.watch.snapshots",
   watchPro: "suomisaa.watch.pro",
+  language: "suomisaa.language",
 } as const;
 
 export const appGroupId = "group.com.leaplaboratory.suomisaa";
@@ -47,6 +48,7 @@ export interface WatchPayload {
   here?: WatchPlaceJson;
   snapshots: WatchSnapshotJson[];
   watchPro?: boolean;
+  language?: "fi" | "en";
 }
 
 export interface WatchForecastInput {
@@ -80,6 +82,7 @@ export function buildWatchPayload(input: {
   forecast?: WatchForecastInput | null;
   now?: Date;
   watchPro?: boolean;
+  language?: "fi" | "en";
 }): WatchPayload {
   const now = input.now ?? new Date();
   const favorites = input.favorites.items.map((f) => ({ id: f.id, name: f.name, lat: round4(f.lat), lon: round4(f.lon) }));
@@ -112,5 +115,6 @@ export function buildWatchPayload(input: {
     here,
     snapshots,
     ...(input.watchPro === undefined ? {} : { watchPro: input.watchPro }),
+    ...(input.language ? { language: input.language } : {}),
   };
 }

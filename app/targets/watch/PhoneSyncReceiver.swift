@@ -23,6 +23,9 @@ final class PhoneSyncReceiver: NSObject, WCSessionDelegate {
     }
 
     private func handle(_ context: [String: Any]) {
+        if let language = context["language"] as? String, language == "fi" || language == "en" {
+            UserDefaults(suiteName: SuomisaaConfig.appGroupId)?.set(language, forKey: AppLanguage.key)
+        }
         guard let json = context["payload"] as? String, let data = json.data(using: .utf8),
               let payload = try? decoder.decode(PhonePayload.self, from: data) else { return }
         onPayload(payload)

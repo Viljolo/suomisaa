@@ -59,6 +59,8 @@ export interface WarningView {
   expires: string;
   description: string;
   instruction: string | null;
+  textLanguage?: string;
+  originalText?: boolean;
 }
 
 export interface WarningsResponse {

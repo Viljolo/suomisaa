@@ -129,3 +129,66 @@ export function SeverityIcon({ size = 14, color }: IconProps) {
   );
 }
 
+
+/** Settings row glyphs (SF Symbols style, drawn on a 24pt grid). */
+export function GlobeIcon({ size = 18, color }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Circle cx="12" cy="12" r="9" stroke={color} strokeWidth="1.8" fill="none" />
+      <Path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z" stroke={color} strokeWidth="1.8" fill="none" />
+    </Svg>
+  );
+}
+
+/** Half-filled circle: appearance / theme. */
+export function AppearanceIcon({ size = 18, color }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Circle cx="12" cy="12" r="9" stroke={color} strokeWidth="1.8" fill="none" />
+      <Path d="M12 3a9 9 0 0 1 0 18z" fill={color} />
+    </Svg>
+  );
+}
+
+export function ShareIcon({ size = 18, color }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path d="M12 3.5v11M8 7l4-4 4 4" stroke={color} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      <Path d="M8 10H6.5A1.5 1.5 0 0 0 5 11.5v7A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5H16" stroke={color} strokeWidth="1.9" strokeLinecap="round" fill="none" />
+    </Svg>
+  );
+}
+
+export function EnvelopeIcon({ size = 18, color }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path d="M4 6.5h16a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1z" stroke={color} strokeWidth="1.8" strokeLinejoin="round" fill="none" />
+      <Path d="M3.5 7.5L12 13l8.5-5.5" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    </Svg>
+  );
+}
+
+export function StarIcon({ size = 18, color }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" stroke={color} strokeWidth="1.8" strokeLinejoin="round" fill="none" />
+    </Svg>
+  );
+}
+
+/** Up/down chevrons shown on rows that open a menu. */
+export function MenuIndicatorIcon({ size = 14, color }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path d="M7 9.5l5-5 5 5M7 14.5l5 5 5-5" stroke={color} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    </Svg>
+  );
+}
+
+export function CloseIcon({ size = 16, color }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path d="M6 6l12 12M18 6L6 18" stroke={color} strokeWidth="2.4" strokeLinecap="round" />
+    </Svg>
+  );
+}

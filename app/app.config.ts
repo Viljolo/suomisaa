@@ -2,6 +2,7 @@ import type { ExpoConfig } from "expo/config";
 import brand from "../brand.config.json";
 
 const locationCopy = `${brand.name} käyttää sijaintiasi näyttääkseen lähimmän paikkakunnan sääennusteen ja varoitukset.`;
+const locationCopyEn = `${brand.name} uses your location to show the forecast and warnings for the nearest place.`;
 
 const config: ExpoConfig = {
   // ASCII project name: EAS cannot resolve the Xcode target for non-ASCII names (ää).
@@ -14,17 +15,19 @@ const config: ExpoConfig = {
   userInterfaceStyle: "automatic",
   ios: {
     supportsTablet: false,
-    buildNumber: "18",
+    buildNumber: "20",
     bundleIdentifier: brand.appId,
     infoPlist: {
       CFBundleDisplayName: brand.name,
       ITSAppUsesNonExemptEncryption: false,
       NSLocationWhenInUseUsageDescription: locationCopy,
+      CFBundleDevelopmentRegion: "fi",
+      CFBundleLocalizations: ["fi", "en"],
     },
   },
   android: {
     package: brand.appId,
-    versionCode: 18,
+    versionCode: 20,
     predictiveBackGestureEnabled: false,
     adaptiveIcon: {
       backgroundColor: "#0F294F",
@@ -37,9 +40,13 @@ const config: ExpoConfig = {
   web: {
     favicon: "./assets/favicon.png",
   },
+  locales: {
+    fi: "./locales/fi.json",
+    en: "./locales/en.json",
+  },
   owner: "viljolos-team",
   extra: { eas: { projectId: "d3be9344-1ca8-4764-91ff-20b4fd2a4f1c" } },
-  plugins: ["expo-router", "@maplibre/maplibre-react-native", ["expo-location", { locationWhenInUsePermission: locationCopy }], "./plugins/withSuomisaaWatch"],
+  plugins: ["expo-router", "expo-localization", "@maplibre/maplibre-react-native", ["expo-location", { locationWhenInUsePermission: locationCopy }], ["./plugins/withIosLocalizations", { fi: locationCopy, en: locationCopyEn }], "./plugins/withSuomisaaWatch"],
 };
 
 export default config;
