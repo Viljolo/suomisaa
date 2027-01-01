@@ -228,7 +228,7 @@ function ChoiceSheet<T extends string>({
 }
 
 /** "Tietoja ja palaute": language, theme, sharing, feedback by email and a manual App Store rating row. */
-export function AboutCard({ language = true }: { language?: boolean }) {
+export function AboutCard() {
   const theme = useTheme();
   const { version, build } = appVersion();
   const { preference, setPreference } = useLocale();
@@ -264,23 +264,19 @@ export function AboutCard({ language = true }: { language?: boolean }) {
       <SectionHeader title={copy.settingsGeneral} />
       <Group>
         <View testID="language-picker">
-          {language ? (
-            <>
-              <Row
-                testID="settings-language"
-                icon={
-                  <IconBadge tint={blue}>
-                    <GlobeIcon color={glyph} />
-                  </IconBadge>
-                }
-                label={copy.language}
-                value={languageValue}
-                trailing="menu"
-                onPress={() => setOpen("language")}
-              />
-              <Separator />
-            </>
-          ) : null}
+          <Row
+            testID="settings-language"
+            icon={
+              <IconBadge tint={blue}>
+                <GlobeIcon color={glyph} />
+              </IconBadge>
+            }
+            label={copy.language}
+            value={languageValue}
+            trailing="menu"
+            onPress={() => setOpen("language")}
+          />
+          <Separator />
         </View>
         <View testID="theme-picker">
           <Row
@@ -313,8 +309,7 @@ export function AboutCard({ language = true }: { language?: boolean }) {
         {build ? ` (${build})` : ""}
       </Text>
 
-      {language ? (
-        <ChoiceSheet<LanguagePreference>
+      <ChoiceSheet<LanguagePreference>
           visible={open === "language"}
           testID="language-sheet"
           title={copy.language}
@@ -323,7 +318,6 @@ export function AboutCard({ language = true }: { language?: boolean }) {
           onSelect={setPreference}
           onClose={() => setOpen(null)}
         />
-      ) : null}
       <ChoiceSheet<ThemeMode>
         visible={open === "theme"}
         testID="theme-sheet"
