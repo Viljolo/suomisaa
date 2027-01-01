@@ -21,6 +21,8 @@ import {
   StarIcon,
 } from "./Icons";
 
+import { AppStatusBar } from "./AppStatusBar";
+
 function appVersion() {
   return {
     version: Constants.expoConfig?.version ?? brand.version,
@@ -179,6 +181,7 @@ function ChoiceSheet<T extends string>({
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <View style={styles.sheetRoot}>
+        <AppStatusBar />
         <Pressable testID={`${testID}-backdrop`} accessibilityRole="button" accessibilityLabel={copy.close} onPress={onClose} style={styles.backdrop} />
         <View testID={testID} style={[styles.sheet, { backgroundColor: theme.night ? "#0E2140" : "#F4F8FC", borderColor: theme.cardBorder }]}>
           <View style={styles.sheetHeader}>

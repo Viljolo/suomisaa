@@ -15,6 +15,7 @@ import { fixtureMarine, fixturePollen, fixtureSnow, fixtureWeather } from "../fi
 import { copy } from "../copy";
 import { locationNoticeText, type LocationNotice } from "../i18n/locationNotice";
 import { useLocale } from "../i18n/locale-context";
+import { AppStatusBar } from "../components/AppStatusBar";
 import { dayLabel, formatNumber, hourLabel, nextSunriseLabel, snowDepthLabel, snowStationLine, mmShort, ms, pct, signedTemp, temp, tempPrecise, uvLabel } from "../format";
 import { Glass } from "../components/Glass";
 import { ChevronIcon, HeartIcon, LocateIcon, SearchIcon, SunLineIcon } from "../components/Icons";
@@ -433,6 +434,7 @@ export function WeatherScreen({
 
       <Modal visible={searching} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => { Keyboard.dismiss(); setSearching(false); }} transparent={Platform.OS === "web"}>
         <View style={[styles.sheet, { backgroundColor: theme.gradient[0], paddingTop: Platform.OS === "ios" ? 20 : insets.top + 12 }]}>
+          <AppStatusBar />
           <View style={styles.rowBetween}>
             <Text style={[styles.sheetTitle, { color: theme.primary }]}>{copy.search}</Text>
             <Pressable testID="close-search" accessibilityRole="button" onPress={() => { Keyboard.dismiss(); setSearching(false); }} hitSlop={10}>

@@ -16,7 +16,7 @@ import { groupWarnings, localizeWarnings, mergeWarningResponses, warningWhere, t
 
 const CHIP_TEXT: Record<string, string> = {
   extreme: "#FFFFFF",
-  severe: "#FFFFFF",
+  severe: "#1A1204",
   moderate: "#1A1204",
   minor: "#1A1204",
 };
@@ -191,7 +191,7 @@ function CalmIllustration() {
         </LinearGradient>
       </Defs>
       <Circle cx="110" cy="80" r="70" fill="url(#sky)" />
-      <Circle cx="140" cy="58" r="14" fill={theme.sun} opacity={theme.night ? 0.85 : 1} />
+      <Circle cx="140" cy="58" r="14" fill={theme.night ? theme.sun : "#F5A623"} opacity={theme.night ? 0.85 : 1} />
       <Path d="M62 128l14-34 14 34zM78 128l12-28 12 28z" fill={treeBack} />
       <Path d="M100 140l18-52 18 52zM128 140l14-38 14 38zM84 140l12-32 12 32z" fill={tree} />
       <Path d="M40 140h140" stroke={tree} strokeWidth="3" strokeLinecap="round" />

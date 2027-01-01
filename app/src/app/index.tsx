@@ -3,7 +3,6 @@ import { Alert, Keyboard, Linking, PanResponder, Platform, StyleSheet, View, typ
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
-import { StatusBar } from "expo-status-bar";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { brand } from "../../../packages/weather-core/src/brand";
 import { favoritesReducer, loadFavorites, saveFavorites, EMPTY_FAVORITES, type FavoritesAction } from "../../../packages/weather-core/src/favorites";
@@ -267,7 +266,6 @@ export default function Home() {
 
   return (
     <ThemeProvider theme={theme}>
-      <StatusBar style={theme.status} />
       <LinearGradient colors={theme.gradient} style={styles.fill}>
         <SafeAreaView style={styles.fill} edges={["top", "left", "right"]}>
           <View

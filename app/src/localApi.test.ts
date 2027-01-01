@@ -97,8 +97,8 @@ describe("brand theme", () => {
     expect(day.primary).toBe("#003580");
     expect(day.accent).toBe("#003580");
     expect(day.ink).toBe("#0F1E36");
-    expect(day.muted).toBe("#526580");
-    expect(day.sun).toBe("#F5A623");
+    expect(day.muted).toBe("#3F526B");
+    expect(day.sun).toBe("#A45F00");
     expect(day.status).toBe("dark");
   });
 
