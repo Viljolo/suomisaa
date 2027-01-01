@@ -510,7 +510,7 @@ struct WidgetProvider: AppIntentTimelineProvider {
         guard let chosen = configuration.place else { return store.widgetPlace }
         if chosen.id == WidgetPlace.hereId {
             if let here = store.here { return here }
-            return WidgetPlace(id: WidgetPlace.hereId, name: chosen.name, lat: chosen.lat, lon: chosen.lon, isHere: true)
+            return WidgetPlace(id: WidgetPlace.hereId, name: WidgetL10n.t("Oma sijainti", "Current location"), lat: chosen.lat, lon: chosen.lon, isHere: true)
         }
         if let match = store.favorites.first(where: { $0.id == chosen.id }) { return match }
         return WidgetPlace(id: chosen.id, name: chosen.name, lat: chosen.lat, lon: chosen.lon, isHere: false)

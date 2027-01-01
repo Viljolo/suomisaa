@@ -171,3 +171,28 @@ export function toWarningView(warning: Warning): Omit<Warning, "polygons"> {
   const { polygons: _polygons, ...view } = warning;
   return view;
 }
+
+/** The language-dependent parts of a warning, so a client can switch language without refetching. */
+export interface WarningText {
+  event: string;
+  badge: string;
+  areas: string[];
+  description: string;
+  instruction: string | null;
+  textLanguage?: string;
+  originalText?: boolean;
+}
+
+export type WarningTranslations = Partial<Record<"fi" | "en", WarningText>>;
+
+export function warningText(warning: WarningText): WarningText {
+  return {
+    event: warning.event,
+    badge: warning.badge,
+    areas: [...warning.areas],
+    description: warning.description,
+    instruction: warning.instruction,
+    textLanguage: warning.textLanguage,
+    originalText: warning.originalText,
+  };
+}

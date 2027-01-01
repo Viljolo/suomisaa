@@ -12,7 +12,7 @@ import { Glass } from "../components/Glass";
 import { CheckIcon, ChevronIcon, SeverityIcon } from "../components/Icons";
 import { useBottomSpace } from "../layout";
 import { useTheme } from "../theme-context";
-import { groupWarnings, mergeWarningResponses, warningWhere, type PlacedWarning } from "../warnings";
+import { groupWarnings, localizeWarnings, mergeWarningResponses, warningWhere, type PlacedWarning } from "../warnings";
 
 const CHIP_TEXT: Record<string, string> = {
   extreme: "#FFFFFF",
@@ -35,7 +35,7 @@ export function WarningsScreen({
   const theme = useTheme();
   const { language } = useLocale();
   const bottomSpace = useBottomSpace();
-  const [data, setData] = useState<PlacedWarning[] | null>(null);
+  const [rawData, setData] = useState<PlacedWarning[] | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [error, setError] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -83,7 +83,8 @@ export function WarningsScreen({
     };
   }, [targetKey, attempt, language]);
 
-  const groups = useMemo(() => groupWarnings(data ?? [], placeName, copy.marine), [data, placeName]);
+  const data = useMemo(() => (rawData ? localizeWarnings(rawData, language) : null), [rawData, language]);
+  const groups = useMemo(() => groupWarnings(data ?? [], placeName, "marine"), [data, placeName]);
 
   return (
     <ScrollView testID="screen-warnings" contentContainerStyle={[styles.content, { paddingBottom: bottomSpace }]} showsVerticalScrollIndicator={false}>
@@ -113,7 +114,7 @@ export function WarningsScreen({
           ) : (
             groups.map((group) => (
               <View key={group.key} style={styles.group}>
-                <Text style={[styles.groupTitle, { color: theme.primary }]}>{group.title}</Text>
+                <Text style={[styles.groupTitle, { color: theme.primary }]}>{group.kind === "marine" ? copy.marine : group.title}</Text>
                 {group.warnings.map((warning) => {
                   const cardIndex = data.indexOf(warning);
                   const expanded = open === warning.id;
@@ -125,7 +126,7 @@ export function WarningsScreen({
                       testID={cardIndex >= 0 ? `warning-card-${cardIndex}` : `warning-card-${warning.id}`}
                       accessibilityRole="button"
                       accessibilityState={{ expanded }}
-                      accessibilityLabel={`${warningBadge(warning.color, warning.badge)} ${warning.event}`}
+                      accessibilityLabel={`${warningBadge(warning.color, warning.badge, warning.severity)} ${warning.event}`}
                       onPress={() => setOpen(expanded ? null : warning.id)}
                     >
                       <Glass style={styles.card}>
@@ -134,7 +135,7 @@ export function WarningsScreen({
                           <View style={styles.row}>
                             <View style={[styles.badge, { backgroundColor: color }]}>
                               <SeverityIcon size={13} color={CHIP_TEXT[warning.severity] ?? "#FFFFFF"} />
-                              <Text style={[styles.badgeText, { color: CHIP_TEXT[warning.severity] ?? "#1A1204" }]}>{warningBadge(warning.color, warning.badge)}</Text>
+                              <Text style={[styles.badgeText, { color: CHIP_TEXT[warning.severity] ?? "#1A1204" }]}>{warningBadge(warning.color, warning.badge, warning.severity)}</Text>
                             </View>
                             <Text style={[styles.event, { color: theme.ink }]}>{warning.event}</Text>
                             <ChevronIcon color={theme.muted} size={16} direction={expanded ? "up" : "down"} />

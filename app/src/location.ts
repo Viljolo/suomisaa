@@ -1,8 +1,8 @@
 import * as Location from "expo-location";
 import { Platform } from "react-native";
-import { labelFromAddress } from "./placeLabel";
+import { labelFromAddress, type PlaceLabel } from "./placeLabel";
 
-export interface LocatedPlace {
+export interface LocatedPlace extends Pick<PlaceLabel, "nameKind"> {
   /** Headline, e.g. "Kivikko" or "Oulu" or "Tukholma". */
   name: string;
   /** Municipality / city / country line under the headline, e.g. "Helsinki". */

@@ -1,5 +1,5 @@
 import { brand } from "../../packages/weather-core/src/brand";
-import { parseCapWarnings, selectWarnings, toWarningView } from "../../packages/weather-core/src/cap";
+import { parseCapWarnings, selectWarnings, toWarningView, warningText, type WarningTranslations } from "../../packages/weather-core/src/cap";
 import { digitransitUrl, parseDigitransit } from "../../packages/weather-core/src/digitransit";
 import { aggregateDays, mergeHours, sliceHours } from "../../packages/weather-core/src/forecast";
 import { fillOffshoreWaves, isOwsException, parseFmiSimple, parseMarine, parseSnowDepth } from "../../packages/weather-core/src/fmi-wfs";
@@ -199,10 +199,21 @@ export class WeatherService {
 
   async warnings(lat: number, lon: number, language: "fi" | "en" = "fi"): Promise<Record<string, unknown>> {
     const xml = await this.xml("https://alerts.fmi.fi/cap/feed/atom_fi-FI.xml", 5 * 60 * 1000);
-    const selected = selectWarnings(parseCapWarnings(xml, this.now(), language), lat, lon);
+    const now = this.now();
+    const selected = selectWarnings(parseCapWarnings(xml, now, language), lat, lon);
+    const otherLanguage = language === "en" ? "fi" : "en";
+    const alternatives = new Map<string, WarningTranslations["fi"]>();
+    for (const alternative of parseCapWarnings(xml, now, otherLanguage)) {
+      if (!alternatives.has(alternative.id)) alternatives.set(alternative.id, warningText(alternative));
+    }
     return {
-      issuedAt: this.now().toISOString(),
-      warnings: selected.map(toWarningView),
+      issuedAt: now.toISOString(),
+      warnings: selected.map((warning) => {
+        const translations: WarningTranslations = { [language]: warningText(warning) };
+        const alternative = alternatives.get(warning.id);
+        if (alternative) translations[otherLanguage] = alternative;
+        return { ...toWarningView(warning), translations };
+      }),
       attribution: [FMI_ATTRIBUTION],
     };
   }

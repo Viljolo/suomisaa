@@ -39,9 +39,12 @@ export function localizedPollenSummary(reading: Pick<PollenReading, "types" | "s
   return copy.pollenSummarySome(pollenName(top.id).toLowerCase(), pollenLevelLabel(top.level).toLowerCase(), more);
 }
 
-export function warningBadge(color: string, fallback: string): string {
+export function warningBadge(color: string, fallback: string, severity?: "minor" | "moderate" | "severe" | "extreme"): string {
   if (color === "yellow") return copy.badgeYellow;
   if (color === "orange") return copy.badgeOrange;
   if (color === "red") return copy.badgeRed;
+  if (severity === "extreme") return copy.badgeRed;
+  if (severity === "severe") return copy.badgeOrange;
+  if (severity === "moderate" || severity === "minor") return copy.badgeYellow;
   return fallback;
 }

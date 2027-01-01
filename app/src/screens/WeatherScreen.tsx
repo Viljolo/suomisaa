@@ -13,6 +13,8 @@ import { getJson, useFixtures, type MarineResponse, type PollenResponse, type Sn
 import { compareSeries, dayRainRisk, dayRows, hourRows, threeHourSlots, type DayRow } from "../compare";
 import { fixtureMarine, fixturePollen, fixtureSnow, fixtureWeather } from "../fixtures";
 import { copy } from "../copy";
+import { locationNoticeText, type LocationNotice } from "../i18n/locationNotice";
+import { useLocale } from "../i18n/locale-context";
 import { dayLabel, formatNumber, hourLabel, nextSunriseLabel, snowDepthLabel, snowStationLine, mmShort, ms, pct, signedTemp, temp, tempPrecise, uvLabel } from "../format";
 import { Glass } from "../components/Glass";
 import { ChevronIcon, HeartIcon, LocateIcon, SearchIcon, SunLineIcon } from "../components/Icons";
@@ -61,7 +63,7 @@ export function WeatherScreen({
   lon: number;
   placeName: string;
   subtitle: string | null;
-  notice: string | null;
+  notice: LocationNotice | null;
   placeKind?: "here" | "picked";
   favorites: FavoritesState;
   locating: boolean;
@@ -74,6 +76,7 @@ export function WeatherScreen({
   onForecastChange?: (forecast: WeatherScreenForecast | null) => void;
 }) {
   const theme = useTheme();
+  useLocale();
   const bottomSpace = useBottomSpace();
   const insets = useSafeAreaInsets();
   const [expanded, setExpanded] = useState(false);
@@ -228,7 +231,7 @@ export function WeatherScreen({
             </PillIconButton>
           </PillCluster>
         </View>
-        {notice ? <Text style={[styles.notice, { color: theme.ink }]}>{notice}</Text> : null}
+        {notice ? <Text testID="location-notice" style={[styles.notice, { color: theme.ink }]}>{locationNoticeText(notice)}</Text> : null}
 
         {loading && !weather ? (
           <Text testID="weather-loading" style={[styles.status, { color: theme.ink }]}>
