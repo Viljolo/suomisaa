@@ -73,6 +73,10 @@ export interface Warning {
   description: string;
   instruction: string | null;
   polygons: Array<Array<{ lat: number; lon: number }>>;
+  /** Language of the CAP info block that was used, e.g. "fi-FI" or "en-GB". */
+  textLanguage?: string;
+  /** True when English was requested but only the original text was available. */
+  originalText?: boolean;
 }
 
 export interface MarineReport {

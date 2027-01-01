@@ -50,7 +50,7 @@ final class WatchLocationProvider: NSObject, CLLocationManagerDelegate {
     }
 
     private func reverseGeocode(_ location: CLLocation) async -> String? {
-        let marks = try? await CLGeocoder().reverseGeocodeLocation(location, preferredLocale: Locale(identifier: "fi_FI"))
+        let marks = try? await CLGeocoder().reverseGeocodeLocation(location, preferredLocale: AppLanguage.locale)
         guard let mark = marks?.first else { return nil }
         // "Kivikko" is more useful on a tiny screen than "Kivikko, Helsinki".
         return mark.subLocality ?? mark.locality ?? mark.name

@@ -3,13 +3,15 @@ import { Alert, Keyboard, Linking, PanResponder, Platform, StyleSheet, View, typ
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
-import { StatusBar } from "expo-status-bar";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { brand } from "../../../packages/weather-core/src/brand";
 import { favoritesReducer, loadFavorites, saveFavorites, EMPTY_FAVORITES, type FavoritesAction } from "../../../packages/weather-core/src/favorites";
 import type { Place } from "../../../packages/weather-core/src/places";
 import { locate, type LocateResult } from "../location";
 import { copy } from "../copy";
+import { locationNoticeKey, type LocationNotice } from "../i18n/locationNotice";
+import { useLocale } from "../i18n/locale-context";
+import { localizedPlaceName, type PlaceLabel } from "../placeLabel";
 import { TabBar } from "../components/TabBar";
 import { TAB_BAR_HEIGHT, useTabBarBottom } from "../layout";
 import * as StoreReview from "expo-store-review";
@@ -29,7 +31,8 @@ interface PlaceFix {
   subtitle: string | null;
   lat: number;
   lon: number;
-  notice: string | null;
+  notice: LocationNotice | null;
+  nameKind?: PlaceLabel["nameKind"];
   kind: "here" | "picked";
 }
 
@@ -50,7 +53,8 @@ export default function Home() {
   const picked = useRef(false);
   const [page, setPage] = useState({ width: 1, height: 1 });
   const [index, setIndex] = useState(0);
-  const [place, setPlace] = useState<PlaceFix>({
+  useLocale();
+  const [storedPlace, setPlace] = useState<PlaceFix>({
     name: brand.defaultLocation.name,
     subtitle: null,
     lat: brand.defaultLocation.lat,
@@ -58,6 +62,8 @@ export default function Home() {
     notice: null,
     kind: "here",
   });
+  // Generated place names follow the current language; real geographic names stay as they are.
+  const place = storedPlace.nameKind ? { ...storedPlace, name: localizedPlaceName(storedPlace) } : storedPlace;
   const [favorites, setFavorites] = useState(EMPTY_FAVORITES);
   const [symbol, setSymbol] = useState<WeatherSymbol>("cloudy");
   const [locating, setLocating] = useState(false);
@@ -187,7 +193,7 @@ export default function Home() {
       if (!picked.current) {
         setPlace((current) =>
           current.kind === "here" && current.name === brand.defaultLocation.name
-            ? { ...current, notice: result.reason === "denied" || result.reason === "blocked" ? copy.denied : copy.fallback }
+            ? { ...current, notice: locationNoticeKey(result.reason) }
             : current,
         );
       }
@@ -260,7 +266,6 @@ export default function Home() {
 
   return (
     <ThemeProvider theme={theme}>
-      <StatusBar style={theme.status} />
       <LinearGradient colors={theme.gradient} style={styles.fill}>
         <SafeAreaView style={styles.fill} edges={["top", "left", "right"]}>
           <View

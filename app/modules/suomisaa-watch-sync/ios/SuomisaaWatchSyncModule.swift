@@ -25,6 +25,12 @@ public class SuomisaaWatchSyncModule: Module {
     AsyncFunction("updateContext") { (json: String) in
       try WatchSessionManager.shared.send(json)
     }
+
+    /// Resolved app language ("fi" or "en") for widgets, controls and the Watch app.
+    AsyncFunction("setLanguage") { (code: String) in
+      AppGroupSync.writeLanguage(code)
+      WatchSessionManager.shared.sendLanguage(code)
+    }
   }
 }
 
@@ -51,6 +57,17 @@ final class WatchSessionManager: NSObject, WCSessionDelegate {
       "watchAppInstalled": s.isWatchAppInstalled,
       "reachable": s.isReachable,
     ]
+  }
+
+  func sendLanguage(_ code: String) {
+    guard WCSession.isSupported() else { return }
+    let session = WCSession.default
+    guard session.activationState == .activated, session.isPaired, session.isWatchAppInstalled else { return }
+    // Application context is replaced as a whole, so keep the latest weather payload.
+    lock.lock(); let json = latest; lock.unlock()
+    var context: [String: Any] = ["language": code]
+    if let json { context["payload"] = json }
+    try? session.updateApplicationContext(context)
   }
 
   func send(_ json: String) throws {
@@ -111,6 +128,17 @@ enum AppGroupSync {
     static let here = "suomisaa.watch.here"
     static let snapshots = "suomisaa.watch.snapshots"
     static let watchPro = "suomisaa.watch.pro"
+    static let language = "suomisaa.language"
+  }
+
+  static func writeLanguage(_ code: String) {
+    guard code == "fi" || code == "en", let defaults = UserDefaults(suiteName: suiteName) else { return }
+    defaults.set(code, forKey: Key.language)
+    WidgetCenter.shared.reloadAllTimelines()
+    if #available(iOS 18.0, *) {
+      ControlCenter.shared.reloadControls(ofKind: "SuomisaaControl")
+      ControlCenter.shared.reloadControls(ofKind: "SuomisaaControlTemp")
+    }
   }
 
   static func write(_ json: String) {
@@ -131,6 +159,9 @@ enum AppGroupSync {
     }
     if let pro = payload.watchPro {
       defaults.set(pro, forKey: Key.watchPro)
+    }
+    if let language = payload.language, language == "fi" || language == "en" {
+      defaults.set(language, forKey: Key.language)
     }
 
     var map = (defaults.data(forKey: Key.snapshots).flatMap { try? decoder.decode([String: WeatherSnapshot].self, from: $0) }) ?? [:]
@@ -184,4 +215,5 @@ private struct PhonePayload: Codable {
   var here: PhonePlace?
   var snapshots: [WeatherSnapshot]?
   var watchPro: Bool?
+  var language: String?
 }

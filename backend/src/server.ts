@@ -134,7 +134,8 @@ export function createApp(deps: AppOptions = {}): Server {
       if (apiPath === "/v1/warnings") {
         const coords = readCoords(url);
         if (!coords) return sendJson(res, 400, { error: "invalid_coordinates" }, "no-store");
-        sendJson(res, 200, await service.warnings(coords.lat, coords.lon), "public, max-age=120, s-maxage=300, stale-while-revalidate=120");
+        const language = url.searchParams.get("lang") === "en" ? "en" : "fi";
+        sendJson(res, 200, await service.warnings(coords.lat, coords.lon, language), "public, max-age=120, s-maxage=300, stale-while-revalidate=120");
         return;
       }
       if (apiPath === "/v1/marine") {

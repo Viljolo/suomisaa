@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
-import { formatFi } from "../../../packages/weather-core/src/geo";
+import { copy } from "../copy";
+import { formatNumber } from "../format";
 import { useTheme } from "../theme-context";
 
 /**
@@ -13,7 +14,7 @@ export function WindBadge({ speedMs, directionDeg, size = 34 }: { speedMs: numbe
   const r = size / 2 - 3;
   const c = size / 2;
   return (
-    <View style={{ width: size, height: size }} accessibilityLabel={speedMs == null ? undefined : `Tuuli ${formatFi(speedMs, 0)} m/s`}>
+    <View style={{ width: size, height: size }} accessibilityLabel={speedMs == null ? undefined : copy.windA11y(formatNumber(speedMs, 0))}>
       <View style={[StyleSheet.absoluteFill, { transform: [{ rotate: `${rotation}deg` }] }]}>
         <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
           <Circle cx={c} cy={c} r={r} stroke={theme.ink} strokeOpacity={0.55} strokeWidth={1.6} fill={theme.surface} />
@@ -21,7 +22,7 @@ export function WindBadge({ speedMs, directionDeg, size = 34 }: { speedMs: numbe
         </Svg>
       </View>
       <View style={[StyleSheet.absoluteFill, styles.center]}>
-        <Text style={[styles.value, { color: theme.ink, fontSize: size * 0.38 }]}>{speedMs == null ? "–" : formatFi(speedMs, 0)}</Text>
+        <Text style={[styles.value, { color: theme.ink, fontSize: size * 0.38 }]}>{speedMs == null ? "–" : formatNumber(speedMs, 0)}</Text>
       </View>
     </View>
   );

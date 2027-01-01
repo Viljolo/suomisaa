@@ -63,6 +63,8 @@ export function PlaceSearch({
           onChangeText={onChange}
           placeholder={copy.searchPlaceholder}
           placeholderTextColor={theme.muted}
+          keyboardAppearance={theme.night ? "dark" : "light"}
+          selectionColor={theme.accent}
           style={[styles.input, { color: theme.ink }]}
           autoCorrect={false}
           autoCapitalize="none"

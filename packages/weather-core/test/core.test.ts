@@ -108,6 +108,16 @@ describe("FMI CAP Atom warnings", () => {
     expect(warnings[2].areas).toEqual(["Suomenlahden länsiosa"]);
   });
 
+  it("uses the English CAP text when English is requested and keeps the original otherwise", () => {
+    const english = parseCapWarnings(CAP_ATOM_XML, NOW, "en");
+    expect(english[0].event).toBe("Road weather");
+    expect(english[0].badge).toBe("Orange");
+    expect(english[0].originalText).toBeUndefined();
+    expect(english[0].areas).toEqual(["Helsinki"]);
+    expect(english[1].event).toBe("Liikennesää");
+    expect(english[1].originalText).toBe(true);
+  });
+
   it("keeps local land warnings and all marine warnings", () => {
     const warnings = selectWarnings(parseCapWarnings(CAP_ATOM_XML, NOW), 60.17, 24.94);
     expect(warnings.map((warning) => warning.id)).toEqual(["urn:oid:land-helsinki", "urn:oid:sea-gulf"]);

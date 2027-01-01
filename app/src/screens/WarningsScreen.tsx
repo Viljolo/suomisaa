@@ -6,15 +6,17 @@ import { getJson, severityColor, useFixtures, type WarningsResponse } from "../a
 import { fixtureWarnings } from "../fixtures";
 import { copy } from "../copy";
 import { dayClock } from "../format";
+import { warningBadge } from "../i18n/display";
+import { useLocale } from "../i18n/locale-context";
 import { Glass } from "../components/Glass";
 import { CheckIcon, ChevronIcon, SeverityIcon } from "../components/Icons";
 import { useBottomSpace } from "../layout";
 import { useTheme } from "../theme-context";
-import { groupWarnings, mergeWarningResponses, warningWhere, type PlacedWarning } from "../warnings";
+import { groupWarnings, localizeWarnings, mergeWarningResponses, warningWhere, type PlacedWarning } from "../warnings";
 
 const CHIP_TEXT: Record<string, string> = {
   extreme: "#FFFFFF",
-  severe: "#FFFFFF",
+  severe: "#1A1204",
   moderate: "#1A1204",
   minor: "#1A1204",
 };
@@ -31,8 +33,9 @@ export function WarningsScreen({
   favorites?: Favorite[];
 }) {
   const theme = useTheme();
+  const { language } = useLocale();
   const bottomSpace = useBottomSpace();
-  const [data, setData] = useState<PlacedWarning[] | null>(null);
+  const [rawData, setData] = useState<PlacedWarning[] | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [error, setError] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -63,8 +66,8 @@ export function WarningsScreen({
                 name: target.name,
                 body:
                   index === 0
-                    ? await getJson<WarningsResponse>(`/api/v1/warnings?lat=${target.lat}&lon=${target.lon}`)
-                    : await getJson<WarningsResponse>(`/api/v1/warnings?lat=${target.lat}&lon=${target.lon}`).catch(() => null),
+                    ? await getJson<WarningsResponse>(`/api/v1/warnings?lat=${target.lat}&lon=${target.lon}&lang=${language}`)
+                    : await getJson<WarningsResponse>(`/api/v1/warnings?lat=${target.lat}&lon=${target.lon}&lang=${language}`).catch(() => null),
               })),
             );
         const merged = mergeWarningResponses(responses);
@@ -78,9 +81,10 @@ export function WarningsScreen({
     return () => {
       cancelled = true;
     };
-  }, [targetKey, attempt]);
+  }, [targetKey, attempt, language]);
 
-  const groups = useMemo(() => groupWarnings(data ?? [], placeName, copy.marine), [data, placeName]);
+  const data = useMemo(() => (rawData ? localizeWarnings(rawData, language) : null), [rawData, language]);
+  const groups = useMemo(() => groupWarnings(data ?? [], placeName, "marine"), [data, placeName]);
 
   return (
     <ScrollView testID="screen-warnings" contentContainerStyle={[styles.content, { paddingBottom: bottomSpace }]} showsVerticalScrollIndicator={false}>
@@ -110,7 +114,7 @@ export function WarningsScreen({
           ) : (
             groups.map((group) => (
               <View key={group.key} style={styles.group}>
-                <Text style={[styles.groupTitle, { color: theme.primary }]}>{group.title}</Text>
+                <Text style={[styles.groupTitle, { color: theme.primary }]}>{group.kind === "marine" ? copy.marine : group.title}</Text>
                 {group.warnings.map((warning) => {
                   const cardIndex = data.indexOf(warning);
                   const expanded = open === warning.id;
@@ -122,7 +126,7 @@ export function WarningsScreen({
                       testID={cardIndex >= 0 ? `warning-card-${cardIndex}` : `warning-card-${warning.id}`}
                       accessibilityRole="button"
                       accessibilityState={{ expanded }}
-                      accessibilityLabel={`${warning.badge} ${warning.event}`}
+                      accessibilityLabel={`${warningBadge(warning.color, warning.badge, warning.severity)} ${warning.event}`}
                       onPress={() => setOpen(expanded ? null : warning.id)}
                     >
                       <Glass style={styles.card}>
@@ -131,7 +135,7 @@ export function WarningsScreen({
                           <View style={styles.row}>
                             <View style={[styles.badge, { backgroundColor: color }]}>
                               <SeverityIcon size={13} color={CHIP_TEXT[warning.severity] ?? "#FFFFFF"} />
-                              <Text style={[styles.badgeText, { color: CHIP_TEXT[warning.severity] ?? "#1A1204" }]}>{warning.badge}</Text>
+                              <Text style={[styles.badgeText, { color: CHIP_TEXT[warning.severity] ?? "#1A1204" }]}>{warningBadge(warning.color, warning.badge, warning.severity)}</Text>
                             </View>
                             <Text style={[styles.event, { color: theme.ink }]}>{warning.event}</Text>
                             <ChevronIcon color={theme.muted} size={16} direction={expanded ? "up" : "down"} />
@@ -148,6 +152,7 @@ export function WarningsScreen({
                               {dayClock(warning.onset)} – {dayClock(warning.expires)}
                             </Text>
                           </View>
+                          {warning.originalText ? <Text style={[styles.preview, { color: theme.ink }]}>{copy.warningOriginal}</Text> : null}
                           {expanded ? (
                             <View testID={cardIndex >= 0 ? `warning-body-${cardIndex}` : `warning-body-${warning.id}`}>
                               {warning.description ? <Text style={[styles.description, { color: theme.ink }]}>{warning.description}</Text> : null}
@@ -186,7 +191,7 @@ function CalmIllustration() {
         </LinearGradient>
       </Defs>
       <Circle cx="110" cy="80" r="70" fill="url(#sky)" />
-      <Circle cx="140" cy="58" r="14" fill={theme.sun} opacity={theme.night ? 0.85 : 1} />
+      <Circle cx="140" cy="58" r="14" fill={theme.night ? theme.sun : "#F5A623"} opacity={theme.night ? 0.85 : 1} />
       <Path d="M62 128l14-34 14 34zM78 128l12-28 12 28z" fill={treeBack} />
       <Path d="M100 140l18-52 18 52zM128 140l14-38 14 38zM84 140l12-32 12 32z" fill={tree} />
       <Path d="M40 140h140" stroke={tree} strokeWidth="3" strokeLinecap="round" />

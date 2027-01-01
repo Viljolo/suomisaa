@@ -1,4 +1,5 @@
 import brand from "../../brand.config.json";
+import { copy } from "./copy";
 
 export const FEEDBACK_EMAIL = "ville-juhani.karjalainen@leaplaboratory.com";
 /** App Store id of Suomisää (App Store Connect). */
@@ -16,7 +17,7 @@ export interface ShareContent {
 
 /** Native share sheet content. iOS takes the link from url; Android only reads message. */
 export function shareAppContent(os: string): ShareContent {
-  const text = `Kokeile ${brand.name}-sovellusta, selkeä suomalainen sää iPhonelle ja Apple Watchille:`;
+  const text = copy.shareMessage;
   if (os === "ios") return { title: brand.name, message: text, url: APP_STORE_URL };
   return { title: brand.name, message: `${text} ${APP_STORE_URL}` };
 }
@@ -31,11 +32,11 @@ export interface FeedbackContext {
 /** Prefilled mailto: link with app version and OS so replies need no back-and-forth. */
 export function feedbackMailto(context: FeedbackContext): string {
   const versionLabel = context.build ? `${context.version} (${context.build})` : context.version;
-  const subject = `${brand.name} palaute (v${context.version})`;
+  const subject = copy.feedbackSubject(context.version);
   const body = [
-    "Hei!",
+    copy.feedbackHello,
     "",
-    "Palautteeni:",
+    copy.feedbackBodyLabel,
     "",
     "",
     "---",

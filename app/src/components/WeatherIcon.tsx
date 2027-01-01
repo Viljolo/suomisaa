@@ -8,9 +8,9 @@ export function WeatherIcon({ symbol, size = 36, night = false }: { symbol: Weat
   const cloud = theme.night ? "#DCE7F5" : "#B9CCE2";
   const cloudDark = theme.night ? "#9FB3CC" : "#7E95B2";
   const sun = theme.sun;
-  const moon = theme.night ? "#F3E6B5" : "#C9B26A";
+  const moon = theme.night ? "#F3E6B5" : "#7D6A2E";
   const rain = theme.sky;
-  const snow = theme.night ? "#FFFFFF" : "#5B8FD0";
+  const snow = theme.night ? "#FFFFFF" : "#3F6FA8";
 
   const sunOrMoon = (cx: number, cy: number, r: number) =>
     night ? (
@@ -30,7 +30,7 @@ export function WeatherIcon({ symbol, size = 36, night = false }: { symbol: Weat
     );
 
   const cloudShape = (fill: string, dy = 0) => (
-    <Path d={`M14 ${36 + dy}h21a8 8 0 0 0 0-16 11 11 0 0 0-21 3 6.5 6.5 0 0 0 0 13z`} fill={fill} />
+    <Path d={`M14 ${36 + dy}h21a8 8 0 0 0 0-16 11 11 0 0 0-21 3 6.5 6.5 0 0 0 0 13z`} fill={fill} stroke={theme.night ? undefined : "#4F6682"} strokeWidth={theme.night ? undefined : 1.5} strokeLinejoin="round" />
   );
 
   const drops = (count: number, length: number) => (
@@ -68,7 +68,7 @@ export function WeatherIcon({ symbol, size = 36, night = false }: { symbol: Weat
     case "cloudy":
       body = (
         <G>
-          <Path d="M20 27h16a6 6 0 0 0 0-12 8.5 8.5 0 0 0-16 2.3" fill={cloudDark} />
+          <Path d="M20 27h16a6 6 0 0 0 0-12 8.5 8.5 0 0 0-16 2.3" fill={cloudDark} stroke={theme.night ? undefined : "#4F6682"} strokeWidth={theme.night ? undefined : 1.5} />
           {cloudShape(cloud, 2)}
         </G>
       );

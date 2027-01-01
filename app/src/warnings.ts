@@ -1,4 +1,5 @@
 import type { WarningView, WarningsResponse } from "./api";
+import { warningText, type WarningTranslations } from "../../packages/weather-core/src/cap";
 
 export interface PlacedWarning extends WarningView {
   places: string[];
@@ -48,7 +49,12 @@ export function dedupeWarnings(warnings: PlacedWarning[]): PlacedWarning[] {
         (areasOverlap(item.areas, warning.areas) || (!item.areas.length && !warning.areas.length)),
     );
     if (!twin) {
-      result.push({ ...warning, places: [...warning.places], areas: [...warning.areas] });
+      const translations: WarningTranslations = {};
+      for (const lang of ["fi", "en"] as const) {
+        const value = warning.translations?.[lang];
+        if (value) translations[lang] = warningText(value);
+      }
+      result.push({ ...warning, places: [...warning.places], areas: [...warning.areas], ...(warning.translations ? { translations } : {}) });
       continue;
     }
     for (const place of warning.places) if (!twin.places.includes(place)) twin.places.push(place);
@@ -57,8 +63,25 @@ export function dedupeWarnings(warnings: PlacedWarning[]): PlacedWarning[] {
     if (warning.expires && (!twin.expires || warning.expires > twin.expires)) twin.expires = warning.expires;
     if ((warning.description?.length ?? 0) > (twin.description?.length ?? 0)) twin.description = warning.description;
     if (warning.instruction && !twin.instruction) twin.instruction = warning.instruction;
+    for (const lang of ["fi", "en"] as const) {
+      const own = twin.translations?.[lang];
+      const other = warning.translations?.[lang];
+      if (own && other) {
+        for (const area of other.areas) if (!own.areas.includes(area)) own.areas.push(area);
+        if (other.description.length > own.description.length) own.description = other.description;
+        if (other.instruction && !own.instruction) own.instruction = other.instruction;
+      }
+    }
   }
   return result;
+}
+
+/** Render-time selection of the warning text for the active language. */
+export function localizeWarnings(warnings: PlacedWarning[], language: "fi" | "en"): PlacedWarning[] {
+  return warnings.map((warning) => {
+    const translated = warning.translations?.[language];
+    return translated ? { ...warning, ...translated } : warning;
+  });
 }
 
 function sortWarnings(list: PlacedWarning[]): PlacedWarning[] {

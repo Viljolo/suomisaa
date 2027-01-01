@@ -50,7 +50,7 @@ struct PlaceWeatherView: View {
                 } else if loading {
                     ProgressView().frame(maxWidth: .infinity).padding(.top, 20)
                 } else {
-                    Text("Säätietoja ei saatu. Yritä hetken päästä uudelleen.")
+                    Text(L10n.t("Säätietoja ei saatu. Yritä hetken päästä uudelleen.", "Weather could not be loaded. Try again in a moment."))
                         .font(.body)
                         .padding(.top, 12)
                 }
@@ -84,7 +84,7 @@ struct PlaceWeatherView: View {
             }
             Text(WeatherSymbolStyle.finnish(now.symbol))
                 .font(.body)
-            Text("Tuntuu \(FinnishFormat.temp(now.feelsLikeC)) · Tuuli \(FinnishFormat.wind(now.windSpeedMs))")
+            Text("\(L10n.t("Tuntuu", "Feels")) \(FinnishFormat.temp(now.feelsLikeC)) · \(L10n.t("Tuuli", "Wind")) \(FinnishFormat.wind(now.windSpeedMs))")
                 .font(.footnote)
         }
     }

@@ -59,6 +59,10 @@ export interface WarningView {
   expires: string;
   description: string;
   instruction: string | null;
+  textLanguage?: string;
+  originalText?: boolean;
+  /** Both languages when the source provides them; older backends only send the requested one. */
+  translations?: import("../../packages/weather-core/src/cap").WarningTranslations;
 }
 
 export interface WarningsResponse {

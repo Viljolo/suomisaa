@@ -103,6 +103,47 @@ struct PhonePayload: Codable {
     var snapshots: [WeatherSnapshot]?
     /// Future paid tier: StoreKit 2 entitlement mirrored from the iPhone. nil = not gated yet.
     var watchPro: Bool?
+    /// Resolved app language from the iPhone picker: "fi" or "en".
+    var language: String?
+}
+
+// MARK: - Language (App Group, then device)
+
+enum AppLanguage {
+    static let key = "suomisaa.language"
+
+    /// Finnish or English. The in-app choice wins; otherwise the device language.
+    static var code: String {
+        if let stored = UserDefaults(suiteName: SuomisaaConfig.appGroupId)?.string(forKey: key),
+           stored == "fi" || stored == "en" {
+            return stored
+        }
+        let device = Locale.preferredLanguages.first?.lowercased() ?? "en"
+        return device.hasPrefix("fi") ? "fi" : "en"
+    }
+
+    static var isFinnish: Bool { code == "fi" }
+    static var locale: Locale { Locale(identifier: isFinnish ? "fi_FI" : "en_GB") }
+}
+
+enum L10n {
+    static func t(_ fi: String, _ en: String) -> String { AppLanguage.isFinnish ? fi : en }
+
+    static func symbol(_ symbol: String) -> String {
+        switch symbol {
+        case "clear": return t("Selkeää", "Clear")
+        case "partly": return t("Puolipilvistä", "Partly cloudy")
+        case "cloudy": return t("Pilvistä", "Cloudy")
+        case "fog": return t("Sumua", "Fog")
+        case "drizzle": return t("Tihkua", "Drizzle")
+        case "rain": return t("Sadetta", "Rain")
+        case "showers": return t("Sadekuuroja", "Showers")
+        case "snow": return t("Lunta", "Snow")
+        case "sleet": return t("Räntää", "Sleet")
+        case "thunder": return t("Ukkosta", "Thunder")
+        default: return t("Sää", "Weather")
+        }
+    }
 }
 
 // MARK: - Symbols & Finnish copy
@@ -126,19 +167,7 @@ enum WeatherSymbolStyle {
     }
 
     static func finnish(_ symbol: String) -> String {
-        switch symbol {
-        case "clear": return "Selkeää"
-        case "partly": return "Puolipilvistä"
-        case "cloudy": return "Pilvistä"
-        case "fog": return "Sumua"
-        case "drizzle": return "Tihkua"
-        case "rain": return "Sadetta"
-        case "showers": return "Sadekuuroja"
-        case "snow": return "Lunta"
-        case "sleet": return "Räntää"
-        case "thunder": return "Ukkosta"
-        default: return "Sää"
-        }
+        L10n.symbol(symbol)
     }
 
     /// Same rules as packages/weather-core/src/symbols.ts `symbolFromMet`.
@@ -164,14 +193,14 @@ enum WeatherSymbolStyle {
 enum FinnishFormat {
     private static let helsinki = TimeZone(identifier: "Europe/Helsinki") ?? .current
 
-    private static let decimal: NumberFormatter = {
+    private static var decimal: NumberFormatter {
         let f = NumberFormatter()
-        f.locale = Locale(identifier: "fi_FI")
+        f.locale = AppLanguage.locale
         f.numberStyle = .decimal
         f.minimumFractionDigits = 0
         f.maximumFractionDigits = 1
         return f
-    }()
+    }
 
     /// "−3°" with a real minus sign, rounded to whole degrees.
     static func temp(_ c: Double?) -> String {
@@ -206,7 +235,8 @@ enum FinnishFormat {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = helsinki
         let c = cal.dateComponents([.hour, .minute], from: date)
-        return String(format: "%02d.%02d", c.hour ?? 0, c.minute ?? 0)
+        let separator = AppLanguage.isFinnish ? "." : ":"
+        return String(format: "%02d\(separator)%02d", c.hour ?? 0, c.minute ?? 0)
     }
 }
 
@@ -233,6 +263,7 @@ final class SharedStore {
         static let here = "suomisaa.watch.here"
         static let snapshots = "suomisaa.watch.snapshots"
         static let watchPro = "suomisaa.watch.pro"
+        static let language = "suomisaa.language"
     }
 
     init(suiteName: String = SuomisaaConfig.appGroupId) {
@@ -309,6 +340,9 @@ final class SharedStore {
         if let here = payload.here { self.here = here }
         if let id = payload.selectedId { selectedId = id }
         if let pro = payload.watchPro { watchPro = pro }
+        if let language = payload.language, language == "fi" || language == "en" {
+            defaults.set(language, forKey: Key.language)
+        }
         for snap in payload.snapshots ?? [] { save(snap) }
     }
 }

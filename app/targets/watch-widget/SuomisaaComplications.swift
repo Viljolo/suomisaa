@@ -206,7 +206,7 @@ struct CircularFeelsLikeView: View {
         ZStack {
             AccessoryWidgetBackground()
             VStack(spacing: 0) {
-                Text("Tuntuu")
+                Text(L10n.t("Tuntuu", "Feels"))
                     .font(.system(size: 9, weight: .medium))
                 Text(FinnishFormat.temp(entry.hour?.feelsLikeC))
                     .font(.system(size: 22, weight: .bold, design: .rounded))
@@ -315,7 +315,7 @@ struct RectangularFullView: View {
                 Text(WeatherSymbolStyle.finnish(entry.hour?.symbol ?? "unknown"))
                     .font(.footnote).lineLimit(1).minimumScaleFactor(0.7)
             }
-            Text("Tuntuu \(FinnishFormat.temp(entry.hour?.feelsLikeC)) · Tuuli \(FinnishFormat.wind(entry.hour?.windSpeedMs))")
+            Text("\(L10n.t("Tuntuu", "Feels")) \(FinnishFormat.temp(entry.hour?.feelsLikeC)) · \(L10n.t("Tuuli", "Wind")) \(FinnishFormat.wind(entry.hour?.windSpeedMs))")
                 .font(.footnote).lineLimit(1).minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -451,7 +451,7 @@ struct InlineTempOnlyView: View {
     let entry: WeatherEntry
 
     var body: some View {
-        Text("Sää \(FinnishFormat.temp(entry.hour?.temperatureC))")
+        Text("\(L10n.t("Sää", "Weather")) \(FinnishFormat.temp(entry.hour?.temperatureC))")
             .widgetURL(URL(string: "suomisaa-watch://open"))
             .modifier(AccessoryBackground())
     }
@@ -465,8 +465,8 @@ struct InlineTempFeelsView: View {
 
     var body: some View {
         ViewThatFits {
-            Text("\(Image(systemName: icon)) \(FinnishFormat.temp(entry.hour?.temperatureC)) (tuntuu \(FinnishFormat.temp(entry.hour?.feelsLikeC)))")
-            Text("\(FinnishFormat.temp(entry.hour?.temperatureC)) tuntuu \(FinnishFormat.temp(entry.hour?.feelsLikeC))")
+            Text("\(Image(systemName: icon)) \(FinnishFormat.temp(entry.hour?.temperatureC)) (\(L10n.t("tuntuu", "feels")) \(FinnishFormat.temp(entry.hour?.feelsLikeC)))")
+            Text("\(FinnishFormat.temp(entry.hour?.temperatureC)) \(L10n.t("tuntuu", "feels")) \(FinnishFormat.temp(entry.hour?.feelsLikeC))")
         }
         .widgetURL(URL(string: "suomisaa-watch://open"))
         .modifier(AccessoryBackground())
@@ -522,8 +522,8 @@ struct CircularTempOnly: Widget {
         StaticConfiguration(kind: "SuomisaaCircularTempOnly", provider: WeatherProvider()) { entry in
             CircularTempOnlyView(entry: entry)
         }
-        .configurationDisplayName("Lämpötila")
-        .description("Iso, selkeä lämpötila.")
+        .configurationDisplayName(L10n.t("Lämpötila", "Temperature"))
+        .description(L10n.t("Iso, selkeä lämpötila.", "Large, clear temperature."))
         .supportedFamilies([.accessoryCircular])
     }
 }
@@ -533,8 +533,8 @@ struct CircularTempSymbol: Widget {
         StaticConfiguration(kind: "SuomisaaCircularTempSymbol", provider: WeatherProvider()) { entry in
             CircularTempSymbolView(entry: entry)
         }
-        .configurationDisplayName("Lämpötila ja sääkuvake")
-        .description("Lämpötila sääsymbolin kanssa.")
+        .configurationDisplayName(L10n.t("Lämpötila ja sääkuvake", "Temperature and weather icon"))
+        .description(L10n.t("Lämpötila sääsymbolin kanssa.", "Temperature with the weather symbol."))
         .supportedFamilies([.accessoryCircular])
     }
 }
@@ -544,8 +544,8 @@ struct CircularTempGauge: Widget {
         StaticConfiguration(kind: "SuomisaaCircularTempGauge", provider: WeatherProvider()) { entry in
             CircularTempGaugeView(entry: entry)
         }
-        .configurationDisplayName("Lämpötila mittarilla")
-        .description("Lämpötila min/max-mittarilla.")
+        .configurationDisplayName(L10n.t("Lämpötila mittarilla", "Temperature with gauge"))
+        .description(L10n.t("Lämpötila min/max-mittarilla.", "Temperature with a min/max gauge."))
         .supportedFamilies([.accessoryCircular])
     }
 }
@@ -555,8 +555,8 @@ struct CircularTempRain: Widget {
         StaticConfiguration(kind: "SuomisaaCircularTempRain", provider: WeatherProvider()) { entry in
             CircularTempRainView(entry: entry)
         }
-        .configurationDisplayName("Lämpötila ja sade")
-        .description("Lämpötila ja sateen todennäköisyys.")
+        .configurationDisplayName(L10n.t("Lämpötila ja sade", "Temperature and rain"))
+        .description(L10n.t("Lämpötila ja sateen todennäköisyys.", "Temperature and chance of rain."))
         .supportedFamilies([.accessoryCircular])
     }
 }
@@ -566,8 +566,8 @@ struct CircularTempWind: Widget {
         StaticConfiguration(kind: "SuomisaaCircularTempWind", provider: WeatherProvider()) { entry in
             CircularTempWindView(entry: entry)
         }
-        .configurationDisplayName("Lämpötila ja tuuli")
-        .description("Lämpötila ja tuulen nopeus.")
+        .configurationDisplayName(L10n.t("Lämpötila ja tuuli", "Temperature and wind"))
+        .description(L10n.t("Lämpötila ja tuulen nopeus.", "Temperature and wind speed."))
         .supportedFamilies([.accessoryCircular])
     }
 }
@@ -577,8 +577,8 @@ struct CircularFeelsLike: Widget {
         StaticConfiguration(kind: "SuomisaaCircularFeelsLike", provider: WeatherProvider()) { entry in
             CircularFeelsLikeView(entry: entry)
         }
-        .configurationDisplayName("Tuntuu kuin")
-        .description("Tuntuva lämpötila.")
+        .configurationDisplayName(L10n.t("Tuntuu kuin", "Feels like"))
+        .description(L10n.t("Tuntuva lämpötila.", "Feels-like temperature."))
         .supportedFamilies([.accessoryCircular])
     }
 }
@@ -588,8 +588,8 @@ struct CornerTempGauge: Widget {
         StaticConfiguration(kind: "SuomisaaCornerTempGauge", provider: WeatherProvider()) { entry in
             CornerTempGaugeView(entry: entry)
         }
-        .configurationDisplayName("Kulma: lämpötila mittarilla")
-        .description("Sääkuvake ja lämpötilamittari.")
+        .configurationDisplayName(L10n.t("Kulma: lämpötila mittarilla", "Corner: temperature gauge"))
+        .description(L10n.t("Sääkuvake ja lämpötilamittari.", "Weather icon and temperature gauge."))
         .supportedFamilies([.accessoryCorner])
     }
 }
@@ -599,8 +599,8 @@ struct CornerTempPlace: Widget {
         StaticConfiguration(kind: "SuomisaaCornerTempPlace", provider: WeatherProvider()) { entry in
             CornerTempPlaceView(entry: entry)
         }
-        .configurationDisplayName("Kulma: lämpötila ja paikka")
-        .description("Sääkuvake, lämpötila ja paikan nimi.")
+        .configurationDisplayName(L10n.t("Kulma: lämpötila ja paikka", "Corner: temperature and place"))
+        .description(L10n.t("Sääkuvake, lämpötila ja paikan nimi.", "Weather icon, temperature and place name."))
         .supportedFamilies([.accessoryCorner])
     }
 }
@@ -610,8 +610,8 @@ struct CornerTempOnly: Widget {
         StaticConfiguration(kind: "SuomisaaCornerTempOnly", provider: WeatherProvider()) { entry in
             CornerTempOnlyView(entry: entry)
         }
-        .configurationDisplayName("Kulma: vain lämpötila")
-        .description("Iso lämpötila kulmasijaintiin.")
+        .configurationDisplayName(L10n.t("Kulma: vain lämpötila", "Corner: temperature only"))
+        .description(L10n.t("Iso lämpötila kulmasijaintiin.", "Large temperature for the corner."))
         .supportedFamilies([.accessoryCorner])
     }
 }
@@ -621,8 +621,8 @@ struct CornerTempWind: Widget {
         StaticConfiguration(kind: "SuomisaaCornerTempWind", provider: WeatherProvider()) { entry in
             CornerTempWindView(entry: entry)
         }
-        .configurationDisplayName("Kulma: lämpötila ja tuuli")
-        .description("Sääkuvake, lämpötila ja tuuli.")
+        .configurationDisplayName(L10n.t("Kulma: lämpötila ja tuuli", "Corner: temperature and wind"))
+        .description(L10n.t("Sääkuvake, lämpötila ja tuuli.", "Weather icon, temperature and wind."))
         .supportedFamilies([.accessoryCorner])
     }
 }
@@ -632,8 +632,8 @@ struct RectangularFull: Widget {
         StaticConfiguration(kind: "SuomisaaRectangularFull", provider: WeatherProvider()) { entry in
             RectangularFullView(entry: entry)
         }
-        .configurationDisplayName("Suorakaide: täysi")
-        .description("Paikka, lämpötila, sää ja lisätiedot.")
+        .configurationDisplayName(L10n.t("Suorakaide: täysi", "Rectangle: full"))
+        .description(L10n.t("Paikka, lämpötila, sää ja lisätiedot.", "Place, temperature, weather and details."))
         .supportedFamilies([.accessoryRectangular])
     }
 }
@@ -643,8 +643,8 @@ struct RectangularHoursList: Widget {
         StaticConfiguration(kind: "SuomisaaRectangularHoursList", provider: WeatherProvider()) { entry in
             RectangularHoursListView(entry: entry)
         }
-        .configurationDisplayName("Suorakaide: tunnit")
-        .description("Lämpötila ja seuraavat tunnit.")
+        .configurationDisplayName(L10n.t("Suorakaide: tunnit", "Rectangle: hours"))
+        .description(L10n.t("Lämpötila ja seuraavat tunnit.", "Temperature and the next hours."))
         .supportedFamilies([.accessoryRectangular])
     }
 }
@@ -654,8 +654,8 @@ struct RectangularTempRain: Widget {
         StaticConfiguration(kind: "SuomisaaRectangularTempRain", provider: WeatherProvider()) { entry in
             RectangularTempRainView(entry: entry)
         }
-        .configurationDisplayName("Suorakaide: lämpötila ja sade")
-        .description("Iso lämpötila ja sadetiedot.")
+        .configurationDisplayName(L10n.t("Suorakaide: lämpötila ja sade", "Rectangle: temperature and rain"))
+        .description(L10n.t("Iso lämpötila ja sadetiedot.", "Large temperature and rain details."))
         .supportedFamilies([.accessoryRectangular])
     }
 }
@@ -665,8 +665,8 @@ struct RectangularCompact: Widget {
         StaticConfiguration(kind: "SuomisaaRectangularCompact", provider: WeatherProvider()) { entry in
             RectangularCompactView(entry: entry)
         }
-        .configurationDisplayName("Suorakaide: kompakti")
-        .description("Lämpötila, tuntuva ja tuuli.")
+        .configurationDisplayName(L10n.t("Suorakaide: kompakti", "Rectangle: compact"))
+        .description(L10n.t("Lämpötila, tuntuva ja tuuli.", "Temperature, feels-like and wind."))
         .supportedFamilies([.accessoryRectangular])
     }
 }
@@ -676,8 +676,8 @@ struct InlineFull: Widget {
         StaticConfiguration(kind: "SuomisaaInlineFull", provider: WeatherProvider()) { entry in
             InlineFullView(entry: entry)
         }
-        .configurationDisplayName("Rivi: täysi")
-        .description("Sääkuvake, lämpötila ja paikka.")
+        .configurationDisplayName(L10n.t("Rivi: täysi", "Inline: full"))
+        .description(L10n.t("Sääkuvake, lämpötila ja paikka.", "Weather icon, temperature and place."))
         .supportedFamilies([.accessoryInline])
     }
 }
@@ -687,8 +687,8 @@ struct InlineTempOnly: Widget {
         StaticConfiguration(kind: "SuomisaaInlineTempOnly", provider: WeatherProvider()) { entry in
             InlineTempOnlyView(entry: entry)
         }
-        .configurationDisplayName("Rivi: vain lämpötila")
-        .description("Teksti ja lämpötila.")
+        .configurationDisplayName(L10n.t("Rivi: vain lämpötila", "Inline: temperature only"))
+        .description(L10n.t("Teksti ja lämpötila.", "Text and temperature."))
         .supportedFamilies([.accessoryInline])
     }
 }
@@ -698,8 +698,8 @@ struct InlineTempFeels: Widget {
         StaticConfiguration(kind: "SuomisaaInlineTempFeels", provider: WeatherProvider()) { entry in
             InlineTempFeelsView(entry: entry)
         }
-        .configurationDisplayName("Rivi: lämpötila ja tuntuu")
-        .description("Lämpötila ja tuntuva lämpötila.")
+        .configurationDisplayName(L10n.t("Rivi: lämpötila ja tuntuu", "Inline: temperature and feels-like"))
+        .description(L10n.t("Lämpötila ja tuntuva lämpötila.", "Temperature and feels-like temperature."))
         .supportedFamilies([.accessoryInline])
     }
 }

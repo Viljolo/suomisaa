@@ -3,16 +3,20 @@ import { AboutCard } from "../components/AboutCard";
 import { Keyboard, LayoutAnimation, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, UIManager, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { isFavorite } from "../../../packages/weather-core/src/favorites";
-import { symbolLabelFi, type DailyForecast, type HourlyPoint, type WeatherSymbol } from "../../../packages/weather-core/src/types";
+import type { DailyForecast, HourlyPoint, WeatherSymbol } from "../../../packages/weather-core/src/types";
 import type { FavoritesState, FavoritesAction } from "../../../packages/weather-core/src/favorites";
 import type { Place } from "../../../packages/weather-core/src/places";
-import { hasPollen, pollenSummary } from "../../../packages/weather-core/src/pollen";
+import { hasPollen } from "../../../packages/weather-core/src/pollen";
+import { localizedPollenSummary, pollenLevelLabel, pollenName, pollenNote, symbolLabel } from "../i18n/display";
 import { isDark, nextSunrise, sunTimes } from "../../../packages/weather-core/src/sun";
 import { getJson, useFixtures, type MarineResponse, type PollenResponse, type SnowResponse, type WeatherResponse } from "../api";
 import { compareSeries, dayRainRisk, dayRows, hourRows, threeHourSlots, type DayRow } from "../compare";
 import { fixtureMarine, fixturePollen, fixtureSnow, fixtureWeather } from "../fixtures";
 import { copy } from "../copy";
-import { dayLabel, hourLabel, nextSunriseLabel, snowDepthLabel, snowStationLine, mmShort, ms, pct, signedTemp, temp, tempPrecise, uvLabel } from "../format";
+import { locationNoticeText, type LocationNotice } from "../i18n/locationNotice";
+import { useLocale } from "../i18n/locale-context";
+import { AppStatusBar } from "../components/AppStatusBar";
+import { dayLabel, formatNumber, hourLabel, nextSunriseLabel, snowDepthLabel, snowStationLine, mmShort, ms, pct, signedTemp, temp, tempPrecise, uvLabel } from "../format";
 import { Glass } from "../components/Glass";
 import { ChevronIcon, HeartIcon, LocateIcon, SearchIcon, SunLineIcon } from "../components/Icons";
 import { PlaceSearch } from "../components/PlaceSearch";
@@ -60,7 +64,7 @@ export function WeatherScreen({
   lon: number;
   placeName: string;
   subtitle: string | null;
-  notice: string | null;
+  notice: LocationNotice | null;
   placeKind?: "here" | "picked";
   favorites: FavoritesState;
   locating: boolean;
@@ -73,6 +77,7 @@ export function WeatherScreen({
   onForecastChange?: (forecast: WeatherScreenForecast | null) => void;
 }) {
   const theme = useTheme();
+  useLocale();
   const bottomSpace = useBottomSpace();
   const insets = useSafeAreaInsets();
   const [expanded, setExpanded] = useState(false);
@@ -186,7 +191,7 @@ export function WeatherScreen({
               {placeName}
             </Text>
             <Text style={[styles.subtitle, { color: theme.muted }]} numberOfLines={1}>
-              {[subtitle, `klo ${nowLabel}`].filter(Boolean).join(" · ")}
+              {[subtitle, copy.clockPrefix ? `${copy.clockPrefix} ${nowLabel}` : nowLabel].filter(Boolean).join(" · ")}
             </Text>
             <View style={styles.sunRow} accessibilityLabel={sun.sunrise && sun.sunset ? `${copy.sunrise} ${hourLabel(sun.sunrise)}, ${copy.sunset} ${hourLabel(sun.sunset)}` : undefined}>
               {sun.state === "normal" && sun.sunrise && sun.sunset ? (
@@ -227,7 +232,7 @@ export function WeatherScreen({
             </PillIconButton>
           </PillCluster>
         </View>
-        {notice ? <Text style={[styles.notice, { color: theme.ink }]}>{notice}</Text> : null}
+        {notice ? <Text testID="location-notice" style={[styles.notice, { color: theme.ink }]}>{locationNoticeText(notice)}</Text> : null}
 
         {loading && !weather ? (
           <Text testID="weather-loading" style={[styles.status, { color: theme.ink }]}>
@@ -336,7 +341,7 @@ export function WeatherScreen({
                     <Metric label={copy.pressure} value={weather.current.pressureHpa == null ? "–" : `${Math.round(weather.current.pressureHpa)} hPa`} />
                     <Metric label={copy.gust} value={ms(weather.current.windGustMs)} />
                     <Metric label={copy.cloud} value={weather.current.cloudCoverPct == null ? "–" : `${Math.round(weather.current.cloudCoverPct)} %`} />
-                    <Metric label={copy.waveHeight} value={marine?.waveHeightM == null ? "–" : `${marine.waveHeightM.toFixed(1).replace(".", ",")} m`} />
+                    <Metric label={copy.waveHeight} value={marine?.waveHeightM == null ? "–" : `${formatNumber(marine.waveHeightM, 1)} m`} />
                     <Metric label={copy.waveDir} value={marine?.waveDirectionDeg == null ? "–" : `${Math.round(marine.waveDirectionDeg)}°`} />
                     <Metric label={copy.wavePeriod} value={marine?.wavePeriodS == null ? "–" : `${Math.round(marine.wavePeriodS)} s`} />
                     <Metric label={copy.seaLevel} value={marine?.seaLevelCm == null ? "–" : `${Math.round(marine.seaLevelCm)} cm`} />
@@ -353,7 +358,7 @@ export function WeatherScreen({
                 testID="pollen-toggle"
                 accessibilityRole="button"
                 accessibilityState={{ expanded: pollenOpen }}
-                accessibilityLabel={pollenSummary(pollen)}
+                accessibilityLabel={localizedPollenSummary(pollen)}
                 onPress={() => {
                   smooth();
                   setPollenToggled(!pollenOpen);
@@ -362,17 +367,17 @@ export function WeatherScreen({
                 <Glass>
                   <View style={styles.rowBetween}>
                     <Text style={[styles.section, styles.pollenTitle, { color: theme.primary }]} numberOfLines={1}>
-                      {pollenSummary(pollen)}
+                      {localizedPollenSummary(pollen)}
                     </Text>
                     <ChevronIcon color={theme.muted} direction={pollenOpen ? "up" : "down"} />
                   </View>
                   {pollenOpen ? (
                     <View testID="pollen-body">
-                      {pollen ? <Text style={[styles.note, { color: theme.ink }]}>{pollen.note}</Text> : null}
+                      {pollen ? <Text style={[styles.note, { color: theme.ink }]}>{pollenNote(pollen)}</Text> : null}
                       {pollen?.types.map((type) => (
                         <View key={type.id} style={styles.pollenRow}>
-                          <Text style={[styles.pollenName, { color: theme.ink }]}>{type.nameFi}</Text>
-                          <Text style={[styles.pollenLabel, { color: theme.muted }]}>{type.labelFi}</Text>
+                          <Text style={[styles.pollenName, { color: theme.ink }]}>{pollenName(type.id)}</Text>
+                          <Text style={[styles.pollenLabel, { color: theme.muted }]}>{pollenLevelLabel(type.level, pollen.season)}</Text>
                         </View>
                       ))}
                     </View>
@@ -429,6 +434,7 @@ export function WeatherScreen({
 
       <Modal visible={searching} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => { Keyboard.dismiss(); setSearching(false); }} transparent={Platform.OS === "web"}>
         <View style={[styles.sheet, { backgroundColor: theme.gradient[0], paddingTop: Platform.OS === "ios" ? 20 : insets.top + 12 }]}>
+          <AppStatusBar />
           <View style={styles.rowBetween}>
             <Text style={[styles.sheetTitle, { color: theme.primary }]}>{copy.search}</Text>
             <Pressable testID="close-search" accessibilityRole="button" onPress={() => { Keyboard.dismiss(); setSearching(false); }} hitSlop={10}>
@@ -483,7 +489,7 @@ function HeroColumn({ label, point, night }: { label: string; point: HourlyPoint
             </Text>
           </View>
           <Text style={[styles.heroSymbol, { color: theme.ink }]} numberOfLines={1}>
-            {symbolLabelFi[point.symbol]}
+            {symbolLabel(point.symbol)}
           </Text>
           <View style={styles.heroWind}>
             <WindBadge speedMs={point.windSpeedMs} directionDeg={point.windDirectionDeg} size={38} />
