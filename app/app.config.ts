@@ -27,7 +27,7 @@ const config: ExpoConfig = {
   },
   android: {
     package: brand.appId,
-    versionCode: 23,
+    versionCode: 24,
     predictiveBackGestureEnabled: false,
     adaptiveIcon: {
       backgroundColor: "#0F294F",
@@ -36,6 +36,12 @@ const config: ExpoConfig = {
       monochromeImage: "./assets/android-icon-monochrome.png",
     },
     permissions: ["ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION"],
+    // Debug overlays and legacy media access add these; the app never uses them.
+    blockedPermissions: [
+      "android.permission.SYSTEM_ALERT_WINDOW",
+      "android.permission.READ_EXTERNAL_STORAGE",
+      "android.permission.WRITE_EXTERNAL_STORAGE",
+    ],
   },
   web: {
     favicon: "./assets/favicon.png",
@@ -46,7 +52,7 @@ const config: ExpoConfig = {
   },
   owner: "viljolos-team",
   extra: { eas: { projectId: "d3be9344-1ca8-4764-91ff-20b4fd2a4f1c" } },
-  plugins: ["expo-router", "expo-localization", "@maplibre/maplibre-react-native", ["expo-location", { locationWhenInUsePermission: locationCopy }], ["./plugins/withIosLocalizations", { fi: locationCopy, en: locationCopyEn }], "./plugins/withSuomisaaWatch"],
+  plugins: ["expo-router", "expo-localization", "@maplibre/maplibre-react-native", ["expo-location", { locationWhenInUsePermission: locationCopy }], ["./plugins/withIosLocalizations", { fi: locationCopy, en: locationCopyEn }], "./plugins/withSuomisaaWatch", "./plugins/withAndroidAppName"],
 };
 
 export default config;

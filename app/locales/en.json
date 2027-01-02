@@ -1,5 +1,8 @@
 {
   "ios": {
     "NSLocationWhenInUseUsageDescription": "Suomisää uses your location to show the forecast and warnings for the nearest place."
+  },
+  "android": {
+    "app_name": "Suomisää"
   }
 }

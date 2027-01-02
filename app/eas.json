@@ -17,6 +17,20 @@
     "production": {
       "distribution": "store",
       "credentialsSource": "local"
+    },
+    "android-preview": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk",
+        "credentialsSource": "remote"
+      }
+    },
+    "android-production": {
+      "distribution": "store",
+      "android": {
+        "buildType": "app-bundle",
+        "credentialsSource": "remote"
+      }
     }
   },
   "submit": {

@@ -20,7 +20,7 @@ describe("version 1.2.0 and location permission", () => {
     expect(brand.version).toBe("1.2.0");
     expect(config.ios?.buildNumber).toBe("23");
     expect(config.ios?.supportsTablet).toBe(false);
-    expect(config.android?.versionCode).toBe(23);
+    expect(config.android?.versionCode).toBe(24);
     expect(config.ios?.infoPlist?.CFBundleLocalizations).toEqual(["fi", "en"]);
     const reason = config.ios?.infoPlist?.NSLocationWhenInUseUsageDescription as string;
     expect(reason).toBe(`${brand.name} käyttää sijaintiasi näyttääkseen lähimmän paikkakunnan sääennusteen ja varoitukset.`);

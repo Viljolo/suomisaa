@@ -5,7 +5,7 @@ import { useState, type ReactNode } from "react";
 import { Alert, Linking, Modal, Platform, Pressable, Share, StyleSheet, Text, View } from "react-native";
 import brand from "../../../brand.config.json";
 import { copy } from "../copy";
-import { APP_STORE_REVIEW_URL, FEEDBACK_EMAIL, feedbackMailto, shareAppContent } from "../feedback";
+import { FEEDBACK_EMAIL, feedbackMailto, shareAppContent, storeReviewUrl } from "../feedback";
 import { useLocale } from "../i18n/locale-context";
 import type { LanguagePreference } from "../i18n/runtime";
 import { useTheme, useThemeMode, type ThemeMode } from "../theme-context";
@@ -26,7 +26,10 @@ import { AppStatusBar } from "./AppStatusBar";
 function appVersion() {
   return {
     version: Constants.expoConfig?.version ?? brand.version,
-    build: Constants.expoConfig?.ios?.buildNumber ?? null,
+    build:
+      Platform.OS === "android"
+        ? Constants.expoConfig?.android?.versionCode?.toString() ?? null
+        : Constants.expoConfig?.ios?.buildNumber ?? null,
   };
 }
 
@@ -81,8 +84,8 @@ export async function shareApp() {
 
 export async function rateApp() {
   try {
-    if (Platform.OS === "ios") {
-      await Linking.openURL(APP_STORE_REVIEW_URL);
+    if (Platform.OS === "ios" || Platform.OS === "android") {
+      await Linking.openURL(storeReviewUrl(Platform.OS));
       return;
     }
     if (await StoreReview.hasAction()) await StoreReview.requestReview();
@@ -259,7 +262,7 @@ export function AboutCard() {
   const links = [
     { id: "about-share", label: copy.shareRow, icon: <ShareIcon color={glyph} />, tint: blue, onPress: () => void shareApp() },
     { id: "about-feedback", label: copy.feedbackRow, icon: <EnvelopeIcon color={glyph} />, tint: blue, onPress: sendFeedback },
-    { id: "about-rate", label: copy.rateRow, icon: <StarIcon color={glyph} />, tint: slate, onPress: () => void rateApp() },
+    { id: "about-rate", label: Platform.OS === "android" ? copy.rateRowAndroid : copy.rateRow, icon: <StarIcon color={glyph} />, tint: slate, onPress: () => void rateApp() },
   ];
 
   return (
